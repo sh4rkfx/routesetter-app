@@ -6,7 +6,11 @@
       "Bash(git init *)",
       "Bash(git add *)",
       "Bash(git commit -m 'chore: import v1 prototype + SPEC \\(Referenz-Implementierung\\) *)",
-      "Bash(git checkout *)"
+      "Bash(git checkout *)",
+      "Bash(git mv *)",
+      "Bash(npm install *)",
+      "Bash(npm run *)",
+      "Bash(npx eslint *)"
     ]
   }
 }
