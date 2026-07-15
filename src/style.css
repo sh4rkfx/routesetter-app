@@ -1,0 +1,139 @@
+/* Setline — Styles 1:1 aus dem Prototyp (prototype/index.html).
+   System-Font-Stack, keine externen Fonts (NFR-01). */
+:root{
+  --bg:#101317; --panel:#1a1e24; --panel-2:#222831; --line:#2c333d;
+  --ink:#e9e6de; --dim:#98a0ab; --route:#ff6a2b; --route-hi:#ffb07a; --route-lo:#b8410f;
+  --lh:#6fa8ff; --rh:#ff556e; --ok:#22b266;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg);color:var(--ink);
+  font:15px/1.45 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden;
+  display:flex;flex-direction:column;height:100dvh;
+}
+.cap{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600}
+
+/* ---- Top bar ---- */
+header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);
+  background:var(--panel);flex:none}
+.brand{display:flex;align-items:baseline;gap:6px;margin-right:4px}
+.brand b{font-size:19px;font-weight:800;letter-spacing:.02em}
+.brand b span{color:var(--route)}
+#routeName{background:transparent;border:none;color:var(--ink);font-size:15px;font-weight:600;
+  min-width:60px;max-width:34vw;flex:1;padding:6px 8px;border-radius:8px}
+#routeName:focus{outline:none;background:var(--panel-2)}
+.hbtn{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:9px;
+  padding:8px 11px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;display:inline-flex;
+  gap:6px;align-items:center}
+.hbtn:hover{border-color:var(--route)}
+.hbtn.icon{padding:8px 10px}
+.spacer{flex:1}
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---- Meta strip ---- */
+.meta{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);
+  background:var(--panel);flex:none;overflow-x:auto}
+.meta label{font-size:11px;color:var(--dim);margin-right:-2px}
+select,.mini{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;
+  padding:7px 9px;font-size:13px;font-weight:600}
+.swatches{display:flex;gap:6px}
+.sw{width:24px;height:24px;border-radius:7px;border:2px solid transparent;cursor:pointer;flex:none}
+.sw[data-active="1"]{border-color:var(--ink);transform:scale(1.08)}
+
+/* ---- Stage ---- */
+main{flex:1;position:relative;overflow:hidden;background:
+   radial-gradient(120% 90% at 50% 0%,#1c2027,#101317)}
+#stageScroll{position:absolute;inset:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:16px}
+#board{position:relative;box-shadow:0 20px 60px rgba(0,0,0,.5);border-radius:12px;overflow:hidden;
+  background:#191c21;touch-action:none;max-width:100%}
+#wallImg{display:block;width:100%;height:auto;user-select:none;-webkit-user-drag:none}
+#overlay{position:absolute;inset:0;width:100%;height:100%}
+/* pointer-events:none — Abweichung vom Prototyp (dort Bug): das Overlay
+   verschluckte den ersten Tap, "direkt Griffe aufs Raster setzen"
+   (FR-EDIT-01) war ohne Foto unmöglich. Der Hinweis ist rein informativ. */
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;
+  justify-content:center;color:var(--dim);text-align:center;padding:24px;pointer-events:none}
+.empty svg{width:44px;height:44px;stroke:var(--dim);opacity:.6}
+.empty .big{font-size:16px;color:var(--ink);font-weight:600}
+
+/* hold hit + focus */
+.hold-hit{cursor:pointer}
+.hold-hit .halo{opacity:0;transition:opacity .12s}
+.hold-hit[data-sel="1"] .halo{opacity:1}
+
+/* ---- Toolbar (left rail on wide, bottom on mobile) ---- */
+.toolbar{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;
+  background:rgba(20,23,27,.82);backdrop-filter:blur(8px);border:1px solid var(--line);
+  border-radius:12px;padding:6px}
+.tool{width:42px;height:42px;border-radius:9px;border:1px solid transparent;background:transparent;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--dim);position:relative}
+.tool:hover{background:var(--panel-2);color:var(--ink)}
+.tool[data-active="1"]{background:var(--route);color:#151515;border-color:var(--route)}
+.tool small{position:absolute;bottom:2px;right:4px;font-size:8px;font-weight:800;letter-spacing:0}
+.tool .swatchdot{width:18px;height:18px;border-radius:5px;border:1.5px solid rgba(255,255,255,.5)}
+.tool[data-active="1"] .swatchdot{border-color:#151515}
+
+/* view toggles top-right */
+.viewtoggles{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+.vt{background:rgba(20,23,27,.82);backdrop-filter:blur(8px);border:1px solid var(--line);
+  color:var(--dim);border-radius:9px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.vt[data-on="1"]{color:var(--route);border-color:var(--route)}
+
+/* ---- Bottom sheet: selected hold ---- */
+.sheet{position:absolute;left:0;right:0;bottom:0;transform:translateY(110%);transition:transform .2s;
+  background:var(--panel);border-top:1px solid var(--line);border-radius:16px 16px 0 0;
+  padding:14px 14px calc(14px + var(--safe-b));z-index:20;box-shadow:0 -12px 40px rgba(0,0,0,.4)}
+.sheet[data-open="1"]{transform:translateY(0)}
+.sheet .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.sheet .row:last-child{margin-bottom:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{background:var(--panel-2);border:none;color:var(--dim);padding:8px 12px;font-size:13px;
+  font-weight:700;cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:none}
+.seg button[data-on="1"]{background:var(--route);color:#151515}
+.seg button.L[data-on="1"]{background:var(--lh);color:#0b1220}
+.seg button.R[data-on="1"]{background:var(--rh);color:#2a0009}
+input[type=range]{accent-color:var(--route);flex:1;min-width:120px}
+.danger{background:transparent;border:1px solid var(--rh);color:var(--rh);border-radius:9px;
+  padding:8px 12px;font-weight:700;cursor:pointer;margin-left:auto}
+.role-in{flex:1;min-width:140px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+  border-radius:8px;padding:8px 10px;font-size:13px}
+
+/* ---- Drawer: saved routes ---- */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.2s;z-index:30}
+.scrim[data-open="1"]{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(360px,86vw);background:var(--panel);
+  border-left:1px solid var(--line);transform:translateX(100%);transition:transform .22s;z-index:31;
+  display:flex;flex-direction:column}
+.drawer[data-open="1"]{transform:translateX(0)}
+.drawer h3{margin:0;padding:16px;border-bottom:1px solid var(--line);font-size:15px;
+  display:flex;align-items:center;gap:8px}
+.rlist{flex:1;overflow:auto;padding:8px}
+.ritem{display:flex;gap:10px;align-items:center;padding:10px;border-radius:11px;border:1px solid var(--line);
+  background:var(--panel-2);margin-bottom:8px;cursor:pointer}
+.ritem:hover{border-color:var(--route)}
+.rthumb{width:46px;height:60px;border-radius:7px;object-fit:cover;background:#0e1114;flex:none;border:1px solid var(--line)}
+.ritem .t{flex:1;min-width:0}
+.ritem .t b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ritem .t span{font-size:12px;color:var(--dim)}
+.ritem .del{background:none;border:none;color:var(--dim);cursor:pointer;padding:6px}
+.ritem .del:hover{color:var(--rh)}
+.drawer .foot{padding:12px;border-top:1px solid var(--line);color:var(--dim);font-size:11.5px}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:calc(20px + var(--safe-b));transform:translate(-50%,20px);
+  background:#0e1114;border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:13px;
+  opacity:0;transition:.18s;z-index:40;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toast[data-show="1"]{opacity:1;transform:translate(-50%,0)}
+
+@media(max-width:640px){
+  .toolbar{flex-direction:row;left:8px;right:8px;top:auto;bottom:calc(10px + var(--safe-b));
+    justify-content:center;overflow-x:auto}
+  .viewtoggles{top:8px;right:8px}
+  .sheet{bottom:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.hidden{display:none!important}
