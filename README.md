@@ -1,0 +1,60 @@
+# Setline — Boulder Setter
+
+Offline-Routensetzer als PWA: Wandfoto überlagern, Griffe & Tritte setzen, Beta planen, als Bild teilen.
+Läuft nach dem ersten Laden **vollständig offline** — keine externen Laufzeit-Abhängigkeiten (NFR-01).
+
+Verbindliches Briefing: [setline-SPEC.md](setline-SPEC.md). Der ursprüngliche Single-File-Prototyp
+liegt als Referenz in [prototype/](prototype/).
+
+## Entwicklung
+
+Voraussetzung: Node ≥ 18.
+
+```bash
+npm install
+npm run dev        # Dev-Server (http://localhost:5173)
+npm run test       # Vitest (Engine-Snapshot, Seed, Storage, Modell, Export)
+npm run build      # Typecheck + statischer Build nach dist/ (inkl. Service Worker)
+npm run preview    # Production-Build lokal serven (http://localhost:4173)
+npm run lint       # ESLint
+```
+
+## Projektstruktur (SPEC §14.2)
+
+```
+src/
+  model/      Typen (SPEC §9), Konstanten, Validierung/Migration
+  render/     Rendering-Engine (Blob/Shading/Beta, SPEC §11), PNG-Export
+  editor/     Pointer (add/move/select), Werkzeugleiste, Griff-Panel
+  generator/  Offline-Seed-Generator (SPEC §12)
+  storage/    IndexedDB (Store "routes", keyPath "id")
+  ui/         App-Boot & Verdrahtung, Meta-Leiste, Library, Toast
+  pwa/        Service-Worker-Registrierung
+  ai/         leer — KI-Setter kommt in M4 (SPEC §13)
+tests/        Vitest + happy-dom; Fixture "Feingewicht" (SPEC Anhang B)
+public/       manifest.webmanifest, Icons
+```
+
+## Hosting & Installation (PWA)
+
+1. `npm run build`, dann `dist/` auf einen Static-Host legen (Netlify, GitHub Pages,
+   Cloudflare Pages, eigener Webspace). HTTPS ist Pflicht für den Service Worker.
+2. Seite am Handy öffnen → Browser-Menü → **„Zum Startbildschirm hinzufügen"**.
+3. Einmal mit Netz laden — danach läuft alles offline, inkl. gespeicherter Routen.
+
+Gespeichert wird lokal auf dem Gerät (IndexedDB). Zum Teilen: **Export als PNG**.
+
+## Was v1 (M0) kann
+
+- Wandfoto aufnehmen/hochladen, automatisch komprimiert (≤1400 px, JPEG), als Overlay-Hintergrund
+- Ohne Foto: T-Nut-Raster-Schema
+- Griffe & Tritte tippen, ziehen, Form/Größe/Rolle ändern, löschen
+- 7 Griff- + 3 Tritt-Formen, 8 Grad-Farben, Wandwinkel & Stil
+- Beta: pro Griff Hand (LH/RH) + Reihenfolge → farbige Bewegungslinie
+- Seed-Generator (regelbasiert, offline): schlägt nach Grad/Winkel eine Griff-Leiter vor
+- Speichern / Laden / Löschen (IndexedDB), PNG-Export (2×) mit Titelzeile
+
+## Roadmap
+
+Siehe SPEC §15: M1 (Beta-Modus, Undo/Redo, JSON-Backup) → M2 (Kalibrierung, Grad-Check)
+→ M3 (PWA-Politur, CSV-Export) → M4 (KI-Setter online).

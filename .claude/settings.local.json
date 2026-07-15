@@ -12,7 +12,10 @@
       "Bash(npm run *)",
       "Bash(npx eslint *)",
       "Bash(npx tsc *)",
-      "Bash(git commit --quiet -m 'M0/4: PNG-Export — render/export.ts \\(FR-EXP-01\\) *)"
+      "Bash(git commit --quiet -m 'M0/4: PNG-Export — render/export.ts \\(FR-EXP-01\\) *)",
+      "Bash(npx vite *)",
+      "Bash(pkill -f \"vite preview\")",
+      "Bash(git commit --quiet -m 'M0/10: Abschluss — README \\(dev/build/test/preview, Hosting/Install\\), CHANGELOG M0 *)"
     ]
   }
 }
