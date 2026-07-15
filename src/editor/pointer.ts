@@ -5,9 +5,8 @@ import type { Route } from '../model/route';
 import { uid } from '../model/route';
 import { DEFAULT_HOLD_SIZE, SHDEF } from '../model/palette';
 import { viewBoxOf } from '../render/engine';
+import { clamp } from '../util/math';
 import type { EditorContext } from './context';
-
-export const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
 /** Client-Koordinaten → normalisierte Board-Position (0–1). */
 export function clientToNorm(
