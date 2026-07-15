@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(git --version)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git commit -m 'chore: import v1 prototype + SPEC \\(Referenz-Implementierung\\) *)",
+      "Bash(git checkout *)"
+    ]
+  }
+}

@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feingewicht — Font 6a · Wand-Topo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wall-a:#262B33; --wall-b:#171A1F; --ink:#E9E6DE; --ink-dim:#9BA1AB;
+    --line:#333A44; --chalk:#F1ECE0; --lh:#6FA8FF; --rh:#FF556E;
+    --panel:#1C2026; --panel-2:#22272F;
+    --route:#FF6A2B; --route-lo:#B8410F; --route-hi:#FFB07A;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%, #1f232a 0%, #14171b 60%, #101317 100%);
+    color:var(--ink); font-family:"Inter",system-ui,sans-serif; min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1200px;margin:0 auto;padding:22px 18px 60px}
+  header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px;
+    border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:20px}
+  .eyebrow{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.28em;
+    text-transform:uppercase;color:var(--route);}
+  h1{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:clamp(34px,6vw,58px);
+    line-height:.92;letter-spacing:.01em;margin:0;text-transform:uppercase}
+  h1 .grade{color:var(--route)}
+  .subtitle{color:var(--ink-dim);font-size:14px;max-width:52ch;margin-top:2px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-left:auto;align-self:center}
+  .chip{font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:14px;
+    letter-spacing:.04em;text-transform:uppercase;color:var(--ink);
+    background:var(--panel-2);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+  @media(max-width:860px){.layout{grid-template-columns:1fr}}
+
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:14px;position:relative;overflow:hidden}
+  .stage svg{display:block;width:100%;height:auto;max-height:78vh}
+  .stagebar{display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:8px;padding:0 4px}
+  .stagebar b{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:15px;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}
+  .betalegend{display:flex;gap:14px;font-size:12px;color:var(--ink-dim);align-items:center}
+  .betalegend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+  aside{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+  @media(max-width:860px){aside{position:static}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .card h2{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:14px;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--ink-dim);margin:0 0 12px}
+
+  .ctrl{display:flex;align-items:center;justify-content:space-between;
+    padding:9px 0;border-bottom:1px solid var(--line)}
+  .ctrl:last-child{border-bottom:none}
+  .ctrl label{font-size:14px;font-weight:500}
+  .switch{position:relative;width:44px;height:24px;flex:none;cursor:pointer}
+  .switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2}
+  .track{position:absolute;inset:0;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:999px;transition:.18s}
+  .thumb{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+    background:var(--ink-dim);transition:.18s}
+  .switch input:checked + .track{background:color-mix(in srgb,var(--route) 26%,transparent);
+    border-color:var(--route)}
+  .switch input:checked + .track .thumb{left:23px;background:var(--route)}
+
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .sw{width:30px;height:30px;border-radius:8px;cursor:pointer;border:2px solid transparent;
+    position:relative;transition:.15s}
+  .sw[data-active="1"]{border-color:var(--ink);transform:scale(1.06)}
+  .sw:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:left;font-family:"Barlow Condensed",sans-serif;font-weight:600;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--ink-dim);
+    font-size:12px;padding:0 6px 8px;border-bottom:1px solid var(--line)}
+  tbody td{padding:7px 6px;border-bottom:1px solid #23282f;vertical-align:top}
+  tbody tr{cursor:default;transition:background .12s}
+  tbody tr:hover,tbody tr.hot{background:color-mix(in srgb,var(--route) 12%,transparent)}
+  .tag{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:500;
+    display:inline-block;min-width:26px;text-align:center;padding:1px 5px;border-radius:5px}
+  .tag.h{background:color-mix(in srgb,var(--route) 22%,transparent);color:var(--route-hi)}
+  .tag.f{background:#262b33;color:var(--ink-dim);border:1px solid var(--line)}
+  .role{color:var(--ink-dim);font-size:12px}
+
+  .steps{list-style:none;margin:0;padding:0;counter-reset:s}
+  .steps li{position:relative;padding:9px 0 9px 40px;border-bottom:1px solid #23282f;font-size:13.5px}
+  .steps li:last-child{border-bottom:none}
+  .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:8px;
+    width:26px;height:26px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line);
+    font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:15px;
+    display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .steps li.crux::before{background:var(--route);border-color:var(--route);color:#151515}
+  .steps li.crux{color:#fff}
+  .steps b{color:var(--route-hi);font-weight:600}
+  .hand{font-family:"JetBrains Mono",monospace;font-size:11px;padding:1px 4px;border-radius:4px}
+  .hand.L{background:color-mix(in srgb,var(--lh) 24%,transparent);color:var(--lh)}
+  .hand.R{background:color-mix(in srgb,var(--rh) 24%,transparent);color:var(--rh)}
+
+  #tip{position:fixed;pointer-events:none;z-index:40;opacity:0;transform:translateY(4px);
+    transition:opacity .12s;background:#0e1114;border:1px solid var(--line);border-radius:10px;
+    padding:9px 11px;max-width:220px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #tip .t-tag{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--route);
+    letter-spacing:.05em;margin-bottom:3px}
+  #tip .t-name{font-weight:600;margin-bottom:3px}
+  #tip .t-role{color:var(--ink-dim)}
+  .foot{color:var(--ink-dim);font-size:11.5px;line-height:1.5;margin-top:8px}
+  .hold-hit{cursor:pointer}
+  .hold-hit:focus-visible{outline:none}
+  .hold-hit:focus-visible .halo{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow">Routprotokoll · Setter-Mockup</div>
+      <h1>Feingewicht <span class="grade">6a</span></h1>
+      <div class="subtitle">Vertikale, statisch, crimplastig. Schwierigkeit aus Fußpräzision &amp; Körperspannung — der Crux ist ein statischer Eindreh­zug über hohem Außenfuß.</div>
+    </div>
+    <div class="chips">
+      <span class="chip">0° · Vertikale</span>
+      <span class="chip">Statisch</span>
+      <span class="chip">Crimps</span>
+      <span class="chip">6 Züge</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="stage">
+      <div class="stagebar">
+        <b>Frontansicht · Setz-Lane 160 cm</b>
+        <div class="betalegend" id="betaLegend" hidden>
+          <span><i class="dot" style="background:var(--lh)"></i>Linke Hand</span>
+          <span><i class="dot" style="background:var(--rh)"></i>Rechte Hand</span>
+        </div>
+      </div>
+      <svg id="wall" viewBox="0 0 680 1080" role="img" aria-label="Wand-Topo der Route Feingewicht"></svg>
+    </div>
+
+    <aside>
+      <div class="card">
+        <h2>Ansicht</h2>
+        <div class="ctrl">
+          <label for="tBeta">Beta-Linie</label>
+          <span class="switch"><input type="checkbox" id="tBeta"><span class="track"><span class="thumb"></span></span></span>
+        </div>
+        <div class="ctrl">
+          <label for="tLabels">Griff-Labels</label>
+          <span class="switch"><input type="checkbox" id="tLabels" checked><span class="track"><span class="thumb"></span></span></span>
+        </div>
+        <div class="ctrl">
+          <label for="tGrid">T-Nut-Raster</label>
+          <span class="switch"><input type="checkbox" id="tGrid" checked><span class="track"><span class="thumb"></span></span></span>
+        </div>
+        <div class="ctrl" style="border-bottom:none;padding-bottom:2px">
+          <label>Grad-Farbe</label>
+        </div>
+        <div class="swatches" id="swatches"></div>
+        <p class="foot">Griffe = Route-Farbe, Tritte kleiner mit Ring. Position in cm ab Boden bzw. von links — auf euer T-Nut-Raster runden.</p>
+      </div>
+
+      <div class="card">
+        <h2>Griffe &amp; Tritte</h2>
+        <table>
+          <thead><tr><th>#</th><th>Typ</th><th>Rolle</th></tr></thead>
+          <tbody id="holdRows"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Beta · Zug für Zug</h2>
+        <ol class="steps">
+          <li>Start gematcht: <span class="hand L">LH</span> <b>H1</b>, <span class="hand R">RH</span> <b>H2</b>. Hüfte zur Wand, Arme lang.</li>
+          <li>Rechten Fuß auf <b>F3</b>, über den Fuß drücken → <span class="hand R">RH</span> statisch <b>H3</b>.</li>
+          <li><span class="hand L">LH</span> <b>H4</b> (Sidepull), Körper zentrieren, linken Fuß auf <b>F4</b>.</li>
+          <li class="crux"><b>CRUX:</b> rechter Fuß hoch auf <b>F5</b>, über den Sidepull eindrehen, Spannung halten → <span class="hand R">RH</span> statisch <b>H5</b>.</li>
+          <li><span class="hand L">LH</span> <b>H6</b> (Zone / Match).</li>
+          <li>Fuß nachziehen → <span class="hand R">RH</span> <b>H7</b> Top, kontrolliert halten.</li>
+        </ol>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="tip"><div class="t-tag"></div><div class="t-name"></div><div class="t-role"></div></div>
+
+<script>
+/* ---------- Daten (cm: x von links in 160er Lane, y ab Boden) ---------- */
+const HOLDS = [
+  {id:"H1", kind:"hand", shape:"incut",   size:16, x:60,  y:140, name:"Incut-Crimp · ¾ Pad", role:"Startgriff LH"},
+  {id:"H2", kind:"hand", shape:"incut",   size:16, x:100, y:145, name:"Incut-Crimp · ¾ Pad", role:"Startgriff RH"},
+  {id:"H3", kind:"hand", shape:"flat",    size:16, x:130, y:178, name:"Flat-Crimp · ½ Pad", role:"Aufbauzug RH — erzwingt Hochtreten"},
+  {id:"H4", kind:"hand", shape:"sidepull",size:16, x:78,  y:168, dir:1, name:"Sidepull-Crimp · ½ Pad", role:"Setup LH — Basis für den Crux"},
+  {id:"H5", kind:"hand", shape:"incut",   size:14, x:118, y:205, name:"Incut-Crimp · ½ Pad, klein", role:"CRUX-Zielgriff RH"},
+  {id:"H6", kind:"hand", shape:"edge",    size:17, x:90,  y:216, name:"Kantengriff · ¾ Pad", role:"Matchgriff / Zone"},
+  {id:"H7", kind:"hand", shape:"jug",     size:22, x:115, y:238, name:"Top-Crimp · Jug, 1 Pad", role:"Top — kontrolliert"},
+  {id:"F1", kind:"foot", shape:"edge",    size:11, x:70,  y:55,  name:"Kante, mittel", role:"Startfuß links"},
+  {id:"F2", kind:"foot", shape:"edge",    size:9,  x:110, y:60,  name:"Kante, klein", role:"Startfuß rechts"},
+  {id:"F3", kind:"foot", shape:"edge",    size:9,  x:128, y:95,  name:"Kleine Kante", role:"Hochtritt rechts für H3"},
+  {id:"F4", kind:"foot", shape:"smear",   size:12, x:85,  y:110, name:"Smear / Leiste", role:"Fußwechsel-Punkt"},
+  {id:"F5", kind:"foot", shape:"edge",    size:9,  x:132, y:138, name:"Kleiner Tritt, hoch rechts", role:"Crux-Fuß — trägt das ganze Gewicht"},
+];
+/* Beta-Ketten pro Hand (Reihenfolge der Zielgriffe) */
+const CHAIN_R = ["H2","H3","H5","H7"];
+const CHAIN_L = ["H1","H4","H6"];
+
+const GRADES = [
+  {n:"Orange", hi:"#FFB07A", c:"#FF6A2B", lo:"#B8410F"},
+  {n:"Rot",    hi:"#FF9A9A", c:"#F03E3E", lo:"#A31414"},
+  {n:"Blau",   hi:"#93C0FF", c:"#3B82F6", lo:"#1E4FB0"},
+  {n:"Grün",   hi:"#8CE3B4", c:"#22B266", lo:"#0F7A44"},
+  {n:"Gelb",   hi:"#FFE79A", c:"#F2C023", lo:"#B08A00"},
+  {n:"Pink",   hi:"#F9A8D4", c:"#EC4899", lo:"#A81E63"},
+  {n:"Schwarz",hi:"#7D8590", c:"#2B2F36", lo:"#0E1114"},
+];
+
+/* ---------- Geometrie ---------- */
+const SCALE=4, MARGIN=20, CM_W=160, CM_H=260;
+const WALL_W=CM_W*SCALE, WALL_H=CM_H*SCALE;
+const sx = xcm => MARGIN + xcm*SCALE;
+const sy = ycm => MARGIN + (CM_H - ycm)*SCALE;
+const SVGNS="http://www.w3.org/2000/svg";
+const el=(t,a={})=>{const n=document.createElementNS(SVGNS,t);for(const k in a)n.setAttribute(k,a[k]);return n;};
+
+function rng(seed){let s=seed>>>0;return()=>{s+=0x6D2B79F5;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+function blob(cx,cy,r,seed,sx1=1,sy1=1,pts=11,jit=.20){
+  const rnd=rng(seed),P=[];
+  for(let i=0;i<pts;i++){const a=i/pts*Math.PI*2,rr=r*(1-jit+rnd()*jit*2);
+    P.push([cx+Math.cos(a)*rr*sx1, cy+Math.sin(a)*rr*sy1]);}
+  let d=`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`;
+  for(let i=0;i<pts;i++){const p0=P[(i-1+pts)%pts],p1=P[i],p2=P[(i+1)%pts],p3=P[(i+2)%pts];
+    const c1x=p1[0]+(p2[0]-p0[0])/6,c1y=p1[1]+(p2[1]-p0[1])/6;
+    const c2x=p2[0]-(p3[0]-p1[0])/6,c2y=p2[1]-(p3[1]-p1[1])/6;
+    d+=`C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;}
+  return d+"Z";
+}
+
+const svg=document.getElementById("wall");
+let GC=GRADES[0]; // aktuelle Grad-Farbe
+
+function build(){
+  svg.innerHTML="";
+  /* defs */
+  const defs=el("defs");
+  defs.innerHTML=`
+    <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="var(--wall-a)"/><stop offset="1" stop-color="var(--wall-b)"/>
+    </linearGradient>
+    <radialGradient id="vig" cx="50%" cy="34%" r="75%">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/>
+    </radialGradient>
+    <filter id="tex"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .05 0"/></filter>`;
+  svg.appendChild(defs);
+
+  /* Wand */
+  svg.appendChild(el("rect",{x:MARGIN,y:MARGIN,width:WALL_W,height:WALL_H,rx:10,fill:"url(#wallGrad)"}));
+  svg.appendChild(el("rect",{x:MARGIN,y:MARGIN,width:WALL_W,height:WALL_H,rx:10,filter:"url(#tex)"}));
+
+  /* T-Nut-Raster (alle 20 cm) */
+  const grid=el("g",{id:"grid","stroke":"none"});
+  for(let gx=20;gx<CM_W;gx+=20)for(let gy=20;gy<CM_H;gy+=20){
+    grid.appendChild(el("circle",{cx:sx(gx),cy:sy(gy),r:1.6,fill:"#FFFFFF","fill-opacity":".07"}));
+  }
+  svg.appendChild(grid);
+
+  /* Höhen-Lineal links */
+  const rail=el("g");
+  for(let gy=50;gy<=250;gy+=50){
+    rail.appendChild(el("line",{x1:MARGIN,y1:sy(gy),x2:MARGIN+8,y2:sy(gy),stroke:"var(--line)","stroke-width":1}));
+    const t=el("text",{x:MARGIN+12,y:sy(gy)+4,fill:"var(--ink-dim)","font-size":11,"font-family":"JetBrains Mono, monospace"});
+    t.textContent=gy+"\u200acm"; rail.appendChild(t);
+  }
+  svg.appendChild(rail);
+
+  /* Boden */
+  const groundY=sy(0);
+  svg.appendChild(el("line",{x1:MARGIN,y1:groundY,x2:MARGIN+WALL_W,y2:groundY,stroke:"var(--route)","stroke-width":2,"stroke-opacity":.5}));
+  const gl=el("text",{x:MARGIN+WALL_W-6,y:groundY-8,fill:"var(--ink-dim)","font-size":11,"text-anchor":"end","font-family":"JetBrains Mono, monospace"});
+  gl.textContent="MATTE"; svg.appendChild(gl);
+
+  /* Winkel-Badge */
+  const bg=el("g");
+  bg.appendChild(el("rect",{x:MARGIN+WALL_W-70,y:MARGIN+12,width:58,height:26,rx:6,fill:"#000","fill-opacity":.35,stroke:"var(--line)"}));
+  const bt=el("text",{x:MARGIN+WALL_W-41,y:MARGIN+30,fill:"var(--ink)","font-size":14,"text-anchor":"middle","font-family":"Barlow Condensed, sans-serif","font-weight":700,"letter-spacing":".08em"});
+  bt.textContent="0° WAND"; bg.appendChild(bt); svg.appendChild(bg);
+
+  /* Beta-Layer (zuerst, damit Griffe drüber liegen) */
+  const betaG=el("g",{id:"beta",opacity:0});
+  svg.appendChild(betaG);
+  drawChain(betaG,CHAIN_R,"var(--rh)");
+  drawChain(betaG,CHAIN_L,"var(--lh)");
+
+  /* Griffe */
+  const holdsG=el("g",{id:"holds"});
+  svg.appendChild(holdsG);
+  HOLDS.forEach((h,i)=>holdsG.appendChild(makeHold(h,i)));
+
+  svg.appendChild(el("rect",{x:MARGIN,y:MARGIN,width:WALL_W,height:WALL_H,rx:10,fill:"url(#vig)","pointer-events":"none"}));
+  applyGrade();
+}
+
+function pos(id){const h=HOLDS.find(x=>x.id===id);return[sx(h.x),sy(h.y)];}
+function drawChain(g,chain,color){
+  for(let i=0;i<chain.length-1;i++){
+    const [x1,y1]=pos(chain[i]),[x2,y2]=pos(chain[i+1]);
+    g.appendChild(el("line",{x1,y1,x2,y2,stroke:color,"stroke-width":2.4,
+      "stroke-linecap":"round","stroke-dasharray":"1 9","opacity":.85}));
+    // Pfeilspitze
+    const ang=Math.atan2(y2-y1,x2-x1),mx=x1+(x2-x1)*.62,my=y1+(y2-y1)*.62,s=7;
+    const p=el("path",{fill:color,opacity:.9,d:
+      `M${mx},${my} L${mx-Math.cos(ang-.5)*s},${my-Math.sin(ang-.5)*s} L${mx-Math.cos(ang+.5)*s},${my-Math.sin(ang+.5)*s} Z`});
+    g.appendChild(p);
+  }
+}
+
+function makeHold(h,i){
+  const cx=sx(h.x),cy=sy(h.y),r=h.size*SCALE/4.5;
+  const g=el("g",{class:"hold-hit","data-id":h.id,tabindex:0,role:"img",
+    "aria-label":`${h.id} ${h.name}, ${h.role}`});
+  // Halo (Fokus/Hover)
+  g.appendChild(el("circle",{class:"halo",cx,cy,r:r+9,fill:"none",stroke:"#fff",
+    "stroke-width":1.5,opacity:0,style:"transition:opacity .12s"}));
+  // Schatten
+  g.appendChild(el("ellipse",{cx:cx+2,cy:cy+r*.55,rx:r*(h.shape==="jug"?1.15:1),ry:r*.5,
+    fill:"#000","fill-opacity":.30,filter:""}));
+
+  let d,sxr=1,syr=1;
+  if(h.shape==="flat"){sxr=1.25;syr=.72;}
+  else if(h.shape==="sidepull"){sxr=.8;syr=1.35;}
+  else if(h.shape==="edge"){sxr=1.1;syr=.85;}
+  else if(h.shape==="smear"){sxr=1.5;syr=.5;}
+  d=blob(cx,cy,r,i*131+7,sxr,syr, h.shape==="edge"?8:11, h.shape==="edge"?.10:.20);
+
+  const gid="hg"+i;
+  const grad=el("radialGradient",{id:gid,cx:"38%",cy:"32%",r:"75%"});
+  grad.innerHTML=`<stop offset="0" class="s-hi"/><stop offset=".55" class="s-mid"/><stop offset="1" class="s-lo"/>`;
+  svg.querySelector("defs").appendChild(grad);
+
+  const body=el("path",{d,fill:`url(#${gid})`,class:"hold-body",
+    stroke:"rgba(0,0,0,.35)","stroke-width":1});
+  if(h.kind==="foot"){body.setAttribute("class","hold-body foot-body");}
+  g.appendChild(body);
+
+  // Grip-Kante (Incut-Lippe oben)
+  if(h.shape==="incut"||h.shape==="jug"||h.shape==="edge"){
+    g.appendChild(el("path",{class:"grip-edge",d:`M${cx-r*.6},${cy-r*.28} Q${cx},${cy-r*.62} ${cx+r*.6},${cy-r*.28}`,
+      fill:"none",stroke:"#fff","stroke-opacity":.35,"stroke-width":1.6,"stroke-linecap":"round"}));
+  }
+  // Sidepull-Richtungspfeil
+  if(h.shape==="sidepull"){
+    const dx=(h.dir||1);
+    g.appendChild(el("path",{class:"grip-edge",fill:"#fff","fill-opacity":.5,
+      d:`M${cx+dx*(r+3)},${cy} l${-dx*7},-5 l0,10 Z`}));
+  }
+  // Foot-Ring
+  if(h.kind==="foot"){
+    g.appendChild(el("path",{d:blob(cx,cy,r+4,i*131+99,sxr,syr,10,.12),fill:"none",
+      class:"foot-ring",stroke:GC.c,"stroke-opacity":.55,"stroke-width":1.4,"stroke-dasharray":"3 3"}));
+  }
+  // Chalk-Wisch bei Schlüsselgriffen
+  if(["H2","H3","H5","H7"].includes(h.id)){
+    g.appendChild(el("ellipse",{cx:cx-r*.2,cy:cy-r*.7,rx:r*.7,ry:r*.28,fill:"var(--chalk)","fill-opacity":.12}));
+  }
+
+  // Label
+  const lab=el("g",{class:"lab"});
+  const lx=cx+r+6, ly=cy-r-4;
+  lab.appendChild(el("text",{x:lx,y:ly,"font-family":"Barlow Condensed, sans-serif",
+    "font-weight":700,"font-size":16,fill:h.kind==="hand"?"var(--ink)":"var(--ink-dim)",
+    stroke:"#0e1114","stroke-width":3,"paint-order":"stroke"})).textContent=h.id;
+  g.appendChild(lab);
+
+  // Events
+  g.addEventListener("pointerenter",e=>hover(h,true,e));
+  g.addEventListener("pointermove",e=>moveTip(e));
+  g.addEventListener("pointerleave",()=>hover(h,false));
+  g.addEventListener("focus",e=>hover(h,true,{clientX:cx,clientY:cy}));
+  g.addEventListener("blur",()=>hover(h,false));
+  return g;
+}
+
+/* ---------- Grad-Farbe anwenden ---------- */
+function applyGrade(){
+  document.documentElement.style.setProperty("--route",GC.c);
+  document.documentElement.style.setProperty("--route-lo",GC.lo);
+  document.documentElement.style.setProperty("--route-hi",GC.hi);
+  svg.querySelectorAll(".hold-body").forEach(b=>{});
+  // Gradient-Stops setzen
+  svg.querySelectorAll('radialGradient[id^="hg"]').forEach((gr,idx)=>{
+    const h=HOLDS[idx];const foot=h.kind==="foot";
+    gr.querySelector(".s-hi").setAttribute("stop-color",foot?mix(GC.hi,"#1a1d22",.35):GC.hi);
+    gr.querySelector(".s-mid").setAttribute("stop-color",GC.c);
+    gr.querySelector(".s-lo").setAttribute("stop-color",GC.lo);
+  });
+  svg.querySelectorAll(".foot-ring").forEach(r=>r.setAttribute("stroke",GC.c));
+}
+function mix(a,b,t){const pa=hx(a),pb=hx(b);
+  return "#"+[0,1,2].map(i=>Math.round(pa[i]+(pb[i]-pa[i])*t).toString(16).padStart(2,"0")).join("");}
+function hx(c){c=c.replace("#","");return[0,2,4].map(i=>parseInt(c.substr(i,2),16));}
+
+/* ---------- Tooltip + Sync ---------- */
+const tip=document.getElementById("tip");
+function hover(h,on,e){
+  const gs=svg.querySelectorAll(`.hold-hit[data-id="${h.id}"] .halo`);
+  gs.forEach(n=>n.style.opacity=on?1:0);
+  const row=document.querySelector(`tr[data-id="${h.id}"]`);
+  if(row)row.classList.toggle("hot",on);
+  if(on){
+    tip.querySelector(".t-tag").textContent=h.id+" · "+(h.kind==="hand"?"Griff":"Tritt");
+    tip.querySelector(".t-name").textContent=h.name;
+    tip.querySelector(".t-role").textContent=h.role;
+    tip.style.opacity=1;tip.style.transform="translateY(0)";
+    if(e)moveTip(e);
+  }else{tip.style.opacity=0;tip.style.transform="translateY(4px)";}
+}
+function moveTip(e){
+  const pad=14,w=tip.offsetWidth,ht=tip.offsetHeight;
+  let x=e.clientX+pad,y=e.clientY+pad;
+  if(x+w>innerWidth-8)x=e.clientX-w-pad;
+  if(y+ht>innerHeight-8)y=e.clientY-ht-pad;
+  tip.style.left=x+"px";tip.style.top=y+"px";
+}
+
+/* ---------- Panel-Aufbau ---------- */
+function buildPanel(){
+  const rows=document.getElementById("holdRows");
+  HOLDS.forEach(h=>{
+    const tr=document.createElement("tr");tr.dataset.id=h.id;
+    tr.innerHTML=`<td><span class="tag ${h.kind==="hand"?"h":"f"}">${h.id}</span></td>
+      <td>${h.name}</td><td class="role">${h.role}</td>`;
+    tr.addEventListener("pointerenter",()=>hover(h,true,{clientX:innerWidth-180,clientY:120}));
+    tr.addEventListener("pointerleave",()=>hover(h,false));
+    rows.appendChild(tr);
+  });
+  const sw=document.getElementById("swatches");
+  GRADES.forEach((g,i)=>{
+    const b=document.createElement("button");
+    b.className="sw";b.style.background=g.c;b.title=g.n;b.setAttribute("aria-label",g.n);
+    if(i===0)b.dataset.active="1";
+    b.addEventListener("click",()=>{
+      GC=g;document.querySelectorAll(".sw").forEach(s=>s.dataset.active="0");b.dataset.active="1";
+      applyGrade();
+    });
+    sw.appendChild(b);
+  });
+}
+
+/* ---------- Toggles ---------- */
+function wire(){
+  const beta=document.getElementById("tBeta"),lg=document.getElementById("betaLegend");
+  beta.addEventListener("change",()=>{
+    const g=svg.querySelector("#beta");g.style.transition="opacity .3s";
+    g.style.opacity=beta.checked?1:0;lg.hidden=!beta.checked;
+  });
+  document.getElementById("tLabels").addEventListener("change",e=>{
+    svg.querySelectorAll(".lab").forEach(l=>l.style.display=e.target.checked?"":"none");
+  });
+  document.getElementById("tGrid").addEventListener("change",e=>{
+    svg.querySelector("#grid").style.display=e.target.checked?"":"none";
+  });
+}
+
+build();buildPanel();wire();
+
+/* Entrance-Motion (Griffe von unten poppen) */
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+  const gs=[...svg.querySelectorAll("#holds .hold-hit")]
+    .sort((a,b)=>{const ya=HOLDS.find(h=>h.id===a.dataset.id).y,yb=HOLDS.find(h=>h.id===b.dataset.id).y;return ya-yb;});
+  gs.forEach((g,i)=>{g.style.opacity=0;g.style.transform="translateY(10px) scale(.9)";
+    g.style.transformOrigin="center";g.style.transition="opacity .4s, transform .4s";
+    setTimeout(()=>{g.style.opacity=1;g.style.transform="none";},120+i*70);});
+}
+</script>
+</body>
+</html>
