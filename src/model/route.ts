@@ -1,0 +1,129 @@
+import type { Hold } from './hold';
+import { FOOT_SHAPES, HAND_SHAPES } from './hold';
+
+export interface Route {
+  id: string;
+  name: string;
+  /** Font-Skala, z. B. "6a", "6b+" */
+  grade: string;
+  /** "statisch" | "dynamisch" | "technisch" | ... */
+  style: string;
+  /** Wandwinkel in Grad als String, "-5" = Platte */
+  angle: string;
+  /** Index in COLORS-Palette */
+  color: number;
+  /** komprimiertes JPEG als dataURL, oder null */
+  image: string | null;
+  /** Höhe/Breite des Bildes (für viewBox) */
+  imgAspect: number;
+  holds: Hold[];
+  /** epoch ms */
+  created: number;
+  /** epoch ms */
+  updated: number;
+}
+
+/** Standard-Seitenverhältnis des Raster-Schemas (Prototyp: viewBox 1000×1300). */
+export const DEFAULT_ASPECT = 1300 / 1000;
+
+export function uid(): string {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+export function blankRoute(): Route {
+  return {
+    id: uid(),
+    name: 'Neue Route',
+    grade: '6a',
+    style: 'statisch',
+    angle: '0',
+    color: 0,
+    image: null,
+    imgAspect: DEFAULT_ASPECT,
+    holds: [],
+    created: Date.now(),
+    updated: Date.now(),
+  };
+}
+
+/** Label nach Erstell-Reihenfolge je Kind: H1..Hn / F1..Fn (FR-EDIT-06). */
+export function holdLabel(route: Route, h: Hold): string {
+  const same = route.holds.filter((x) => x.kind === h.kind);
+  const i = same.indexOf(h) + 1;
+  return (h.kind === 'hand' ? 'H' : 'F') + i;
+}
+
+/** Beta-Ableitung (SPEC §9): pro Hand alle Griffe mit beta != null, nach beta sortiert. */
+export function betaChains(route: Route): { L: Hold[]; R: Hold[] } {
+  const byHand = (hand: 'L' | 'R') =>
+    route.holds
+      .filter((h) => h.hand === hand && h.beta != null)
+      .sort((a, b) => (a.beta as number) - (b.beta as number));
+  return { L: byHand('L'), R: byHand('R') };
+}
+
+/** Beta-Nummern lückenlos 1..n neu vergeben; liefert den neuen Zähler-Stand. */
+export function renumberBeta(route: Route): number {
+  const withB = route.holds
+    .filter((h) => h.beta != null)
+    .sort((a, b) => (a.beta as number) - (b.beta as number));
+  withB.forEach((h, i) => (h.beta = i + 1));
+  return withB.length;
+}
+
+const ALL_SHAPES = new Set([...HAND_SHAPES, ...FOOT_SHAPES]);
+
+function holdErrors(value: unknown, i: number): string[] {
+  const errs: string[] = [];
+  const p = `holds[${i}]`;
+  if (typeof value !== 'object' || value === null) return [`${p}: kein Objekt`];
+  const h = value as Record<string, unknown>;
+  if (typeof h.id !== 'string' || !h.id) errs.push(`${p}.id fehlt`);
+  if (h.kind !== 'hand' && h.kind !== 'foot') errs.push(`${p}.kind ungültig`);
+  if (typeof h.shape !== 'string' || !ALL_SHAPES.has(h.shape as never))
+    errs.push(`${p}.shape ungültig`);
+  for (const k of ['nx', 'ny'] as const) {
+    const v = h[k];
+    if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 1)
+      errs.push(`${p}.${k} nicht in 0..1`);
+  }
+  if (typeof h.size !== 'number' || !isFinite(h.size)) errs.push(`${p}.size ungültig`);
+  if (typeof h.role !== 'string') errs.push(`${p}.role ungültig`);
+  if (h.beta !== null && typeof h.beta !== 'number') errs.push(`${p}.beta ungültig`);
+  if (h.hand !== 'L' && h.hand !== 'R' && h.hand !== '') errs.push(`${p}.hand ungültig`);
+  return errs;
+}
+
+/** Prüft eine (z. B. aus IndexedDB/JSON geladene) Route gegen SPEC §9. */
+export function routeErrors(value: unknown): string[] {
+  if (typeof value !== 'object' || value === null) return ['Route: kein Objekt'];
+  const r = value as Record<string, unknown>;
+  const errs: string[] = [];
+  if (typeof r.id !== 'string' || !r.id) errs.push('id fehlt');
+  for (const k of ['name', 'grade', 'style', 'angle'] as const)
+    if (typeof r[k] !== 'string') errs.push(`${k} ungültig`);
+  if (typeof r.color !== 'number') errs.push('color ungültig');
+  if (r.image !== null && typeof r.image !== 'string') errs.push('image ungültig');
+  if (typeof r.imgAspect !== 'number' || !isFinite(r.imgAspect) || r.imgAspect <= 0)
+    errs.push('imgAspect ungültig');
+  for (const k of ['created', 'updated'] as const)
+    if (typeof r[k] !== 'number') errs.push(`${k} ungültig`);
+  if (!Array.isArray(r.holds)) errs.push('holds kein Array');
+  else r.holds.forEach((h, i) => errs.push(...holdErrors(h, i)));
+  return errs;
+}
+
+export function validateRoute(value: unknown): value is Route {
+  return routeErrors(value).length === 0;
+}
+
+/**
+ * Migrationspfad für gespeicherte Routen (SPEC §18.8).
+ * Schema-Version 1 = Prototyp-Format; aktuell keine Migration nötig.
+ */
+export function migrate(stored: unknown): Route {
+  if (!validateRoute(stored)) {
+    throw new Error('Gespeicherte Route ist ungültig: ' + routeErrors(stored).join(', '));
+  }
+  return stored;
+}
