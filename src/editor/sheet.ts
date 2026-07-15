@@ -1,0 +1,121 @@
+// Griff-Panel (Bottom-Sheet, FR-EDIT-03): Typ, Form, Größe, Beta-Hand,
+// Rolle/Notiz, Löschen — Verhalten exakt wie im Prototyp.
+import type { HandSide, Hold } from '../model/hold';
+import { holdLabel, renumberBeta } from '../model/route';
+import { DEFAULT_HOLD_SIZE, SHAPES, SHDEF } from '../model/palette';
+import type { EditorContext } from './context';
+
+export interface SheetController {
+  open(hold: Hold): void;
+  close(): void;
+}
+
+function must<T extends Element>(sel: string): T {
+  const n = document.querySelector<T>(sel);
+  if (!n) throw new Error(`Element ${sel} fehlt im Markup`);
+  return n;
+}
+
+export function initSheet(ctx: EditorContext): SheetController {
+  const sheet = must<HTMLElement>('#sheet');
+  const tag = must<HTMLElement>('#shTag');
+  const shapeRow = must<HTMLElement>('#shapeRow');
+  const size = must<HTMLInputElement>('#shSize');
+  const role = must<HTMLInputElement>('#shRole');
+
+  const cur = (): Hold | undefined => ctx.route.holds.find((x) => x.id === ctx.selId);
+
+  function open(h: Hold): void {
+    tag.textContent = holdLabel(ctx.route, h) + ' · ' + (h.kind === 'hand' ? 'Griff' : 'Tritt');
+    sheet.querySelectorAll<HTMLElement>('#segKind button').forEach((b) => {
+      b.dataset.on = b.dataset.kind === h.kind ? '1' : '0';
+    });
+    buildShapeRow(h);
+    size.value = String(h.size);
+    sheet.querySelectorAll<HTMLElement>('#segHand button').forEach((b) => {
+      b.dataset.on = b.dataset.hand === (h.hand || '') ? '1' : '0';
+    });
+    role.value = h.role || '';
+    sheet.dataset.open = '1';
+  }
+
+  function close(): void {
+    sheet.dataset.open = '0';
+    ctx.selId = null;
+    ctx.render();
+  }
+
+  function buildShapeRow(h: Hold): void {
+    shapeRow.innerHTML = '<span class="cap">Form</span>';
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    for (const [val, lab] of SHAPES[h.kind]) {
+      const b = document.createElement('button');
+      b.textContent = lab;
+      b.dataset.on = h.shape === val ? '1' : '0';
+      b.onclick = () => {
+        h.shape = val;
+        h.size = SHDEF[val] ?? h.size;
+        ctx.touch();
+        ctx.render();
+        open(h);
+      };
+      seg.appendChild(b);
+    }
+    shapeRow.appendChild(seg);
+  }
+
+  sheet.querySelectorAll<HTMLElement>('#segKind button').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const h = cur();
+        if (!h) return;
+        h.kind = b.dataset.kind === 'foot' ? 'foot' : 'hand';
+        if (!SHAPES[h.kind].some((s) => s[0] === h.shape)) h.shape = SHAPES[h.kind][0]![0];
+        h.size = SHDEF[h.shape] ?? DEFAULT_HOLD_SIZE;
+        ctx.touch();
+        ctx.render();
+        open(h);
+      }),
+  );
+
+  size.oninput = () => {
+    const h = cur();
+    if (h) {
+      h.size = +size.value;
+      ctx.render();
+    }
+  };
+  size.onchange = () => ctx.touch();
+
+  sheet.querySelectorAll<HTMLElement>('#segHand button').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const h = cur();
+        if (!h) return;
+        const hand = (b.dataset.hand ?? '') as HandSide;
+        if (hand && h.beta == null) h.beta = ++ctx.betaCounter;
+        if (!hand) h.beta = null;
+        h.hand = hand;
+        ctx.touch();
+        ctx.render();
+        open(h);
+      }),
+  );
+
+  role.oninput = () => {
+    const h = cur();
+    if (h) h.role = role.value;
+  };
+  role.onchange = () => ctx.touch();
+
+  must<HTMLElement>('#shDelete').addEventListener('click', () => {
+    ctx.route.holds = ctx.route.holds.filter((x) => x.id !== ctx.selId);
+    ctx.betaCounter = renumberBeta(ctx.route);
+    close();
+    ctx.touch();
+    ctx.render();
+  });
+
+  return { open, close };
+}
