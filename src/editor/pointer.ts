@@ -6,6 +6,7 @@ import { uid } from '../model/route';
 import { DEFAULT_HOLD_SIZE, SHDEF } from '../model/palette';
 import { viewBoxOf } from '../render/engine';
 import { clamp } from '../util/math';
+import { toggleBeta } from './beta';
 import type { EditorContext } from './context';
 
 /** Client-Koordinaten → normalisierte Board-Position (0–1). */
@@ -39,6 +40,14 @@ export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
     if (hit) {
       const h = ctx.route.holds.find((x) => x.id === hit.dataset.id);
       if (!h) return;
+      // Beta-Modus: Tipp weist Reihenfolge zu / entfernt sie (FR-BETA-04);
+      // kein Sheet, kein Drag — Positionen bleiben unangetastet
+      if (ctx.tool.kind === 'beta') {
+        ctx.betaCounter = toggleBeta(ctx.route, h, ctx.betaCounter);
+        ctx.touch();
+        ctx.render();
+        return;
+      }
       ctx.selId = h.id;
       ctx.openSheet(h);
       drag = { h, moved: false };
@@ -46,11 +55,13 @@ export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
       highlightSel(svg, ctx.selId);
     } else {
       // Tippen auf leere Fläche: Griff/Tritt des aktiven Werkzeugs platzieren
+      const tool = ctx.tool;
+      if (tool.kind === 'beta') return;
       const { nx, ny } = clientToNorm(svg, ctx.route, e);
       const h: Hold = {
         id: uid(),
-        kind: ctx.tool.kind,
-        shape: ctx.tool.shape,
+        kind: tool.kind,
+        shape: tool.shape,
         nx,
         ny,
         size: SHDEF[ctx.tool.shape] ?? DEFAULT_HOLD_SIZE,

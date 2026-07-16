@@ -3,8 +3,9 @@
 import type { HandKind, HandShape, Hold } from '../model/hold';
 import type { Route } from '../model/route';
 
+/** Aktives Werkzeug: Griff/Tritt-Form platzieren oder Beta-Modus (FR-BETA-04). */
 export interface Tool {
-  kind: HandKind;
+  kind: HandKind | 'beta';
   shape: HandShape;
 }
 

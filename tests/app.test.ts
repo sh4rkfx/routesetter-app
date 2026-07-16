@@ -22,7 +22,8 @@ describe('App-Boot (Verdrahtung)', () => {
   it('boot() wirft nicht und rendert den Leerzustand', () => {
     const app = boot();
     expect(app.store.route.holds).toHaveLength(0);
-    expect(document.querySelectorAll('#toolbar .tool')).toHaveLength(7);
+    // 7 Platzier-Werkzeuge + Beta-Modus (FR-BETA-04)
+    expect(document.querySelectorAll('#toolbar .tool')).toHaveLength(8);
     expect(document.querySelectorAll('#swatches .sw')).toHaveLength(8);
     expect((document.getElementById('vtUndo') as HTMLButtonElement).disabled).toBe(true);
   });
@@ -48,6 +49,30 @@ describe('App-Boot (Verdrahtung)', () => {
     expect(app.store.route.holds).toHaveLength(seeded);
     expect(document.querySelectorAll('.hold-hit').length).toBe(seeded);
     expect(redoBtn.disabled).toBe(true);
+  });
+
+  it('Beta-Werkzeug: aktiviert Beta-Ansicht, Tipp auf Griff toggelt Reihenfolge (FR-BETA-04)', () => {
+    const app = boot();
+    (document.getElementById('btnGen') as HTMLButtonElement).click();
+    const betaTool = document.querySelector<HTMLButtonElement>('#toolbar .tool[data-kind="beta"]');
+    expect(betaTool).not.toBeNull();
+    betaTool!.click();
+    expect(app.store.tool.kind).toBe('beta');
+    expect(app.store.betaOn).toBe(true);
+
+    const target = app.store.route.holds.find((h) => h.beta === 1)!;
+    const before = app.store.route.holds.filter((h) => h.beta != null).length;
+    document
+      .querySelector(`.hold-hit[data-id="${target.id}"]`)!
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(target.beta).toBeNull();
+    expect(app.store.route.holds.filter((h) => h.beta != null)).toHaveLength(before - 1);
+    // Leere Fläche platziert im Beta-Modus nichts
+    const count = app.store.route.holds.length;
+    document
+      .getElementById('overlay')!
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    expect(app.store.route.holds).toHaveLength(count);
   });
 
   it('Undo stellt auch Meta-Änderungen wieder her', () => {

@@ -3,7 +3,7 @@
 import type { HandKind, HandShape } from '../model/hold';
 import type { EditorContext } from './context';
 
-const ITEMS: readonly [HandKind, HandShape, string, string][] = [
+const ITEMS: readonly [HandKind | 'beta', HandShape, string, string][] = [
   ['hand', 'incut', 'Incut-Griff', 'H'],
   ['hand', 'edge', 'Kante', 'H'],
   ['hand', 'sidepull', 'Sidepull', 'H'],
@@ -11,9 +11,13 @@ const ITEMS: readonly [HandKind, HandShape, string, string][] = [
   ['hand', 'sloper', 'Sloper', 'H'],
   ['foot', 'edge', 'Fuß-Kante', 'F'],
   ['foot', 'smear', 'Smear', 'F'],
+  // Beta-Modus (FR-BETA-04): Griffe in Reihenfolge antippen
+  ['beta', 'incut', 'Beta-Modus: Griffe in Reihenfolge antippen', 'β'],
 ];
 
-function iconFor(kind: HandKind, shape: HandShape): string {
+function iconFor(kind: HandKind | 'beta', shape: HandShape): string {
+  if (kind === 'beta')
+    return `<div class="swatchdot" style="background:linear-gradient(120deg,var(--lh),var(--rh));border-radius:50%"></div>`;
   const col = kind === 'foot' ? 'var(--dim)' : 'var(--route)';
   if (shape === 'jug') return `<div class="swatchdot" style="background:${col};border-radius:9px"></div>`;
   if (shape === 'sidepull')

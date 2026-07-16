@@ -147,6 +147,16 @@ export function boot(): App {
     },
     set tool(v) {
       store.tool = v;
+      // Beta-Modus: Sheet zu und Beta-Linie sichtbar machen, damit die
+      // getippte Reihenfolge sofort ablesbar ist (FR-BETA-04)
+      if (v.kind === 'beta') {
+        sheet.close();
+        if (!store.betaOn) {
+          store.betaOn = true;
+          $('vtBeta').dataset.on = '1';
+          render();
+        }
+      }
     },
     get betaCounter() {
       return store.betaCounter;
