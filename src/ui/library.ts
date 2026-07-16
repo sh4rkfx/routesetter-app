@@ -1,6 +1,7 @@
 // Library-Drawer: gespeicherte Routen laden/löschen, neue Route (FR-DATA-01/02/03).
 import type { Route } from '../model/route';
 import { blankRoute, duplicateRoute } from '../model/route';
+import { downloadJSON, parseRouteJSON } from '../storage/backup';
 import { dbDelete, dbGetAll, dbPut } from '../storage/db';
 import { toast } from './toast';
 import type { App } from './app';
@@ -76,6 +77,31 @@ export function initLibrary(app: App): void {
 
   (document.getElementById('btnLibrary') as HTMLElement).onclick = () => void open();
   scrim.onclick = close;
+
+  // JSON-Backup (FR-DATA-04): aktuelle Route sichern / Datei laden
+  (document.getElementById('btnExportJSON') as HTMLElement).onclick = () => {
+    downloadJSON(app.store.route);
+    toast('JSON exportiert ✓');
+  };
+  const fileImport = document.getElementById('fileImportJSON') as HTMLInputElement;
+  (document.getElementById('btnImportJSON') as HTMLElement).onclick = () => {
+    if (app.store.dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return;
+    fileImport.click();
+  };
+  fileImport.onchange = async () => {
+    const f = fileImport.files?.[0];
+    fileImport.value = '';
+    if (!f) return;
+    try {
+      const route = parseRouteJSON(await f.text());
+      app.loadRoute(route);
+      app.store.dirty = true; // noch nicht in der Bibliothek gespeichert
+      close();
+      toast('Route importiert — mit 💾 speichern.');
+    } catch (err) {
+      toast('Import fehlgeschlagen: ' + (err instanceof Error ? err.message : 'unbekannt'));
+    }
+  };
   (document.getElementById('btnNew') as HTMLElement).onclick = () => {
     if (app.store.dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) return;
     app.loadRoute(blankRoute());

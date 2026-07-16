@@ -93,7 +93,14 @@
   <h3><svg class="i" viewBox="0 0 24 24" style="stroke:var(--route)"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Meine Routen
     <button class="hbtn icon" id="btnNew" style="margin-left:auto" title="Neue Route">＋</button></h3>
   <div class="rlist" id="rlist"></div>
-  <div class="foot">Lokal auf diesem Gerät gespeichert (offline). Export als Bild zum Teilen.</div>
+  <div class="foot">
+    <div class="backup-row">
+      <button class="mini" id="btnExportJSON" title="Aktuelle Route als JSON-Datei sichern">JSON exportieren</button>
+      <button class="mini" id="btnImportJSON" title="Route aus JSON-Datei laden">JSON importieren</button>
+      <input type="file" id="fileImportJSON" accept="application/json,.json" class="hidden">
+    </div>
+    Lokal auf diesem Gerät gespeichert (offline). Export als Bild zum Teilen.
+  </div>
 </aside>
 
 <div id="toast"></div>
