@@ -16,7 +16,8 @@
       "Bash(npx vite *)",
       "Bash(pkill -f \"vite preview\")",
       "Bash(git commit --quiet -m 'M0/10: Abschluss — README \\(dev/build/test/preview, Hosting/Install\\), CHANGELOG M0 *)",
-      "Bash(git commit --quiet -m 'M1/1: Undo/Redo — editor/history.ts + Verdrahtung \\(FR-EDIT-09\\) *)"
+      "Bash(git commit --quiet -m 'M1/1: Undo/Redo — editor/history.ts + Verdrahtung \\(FR-EDIT-09\\) *)",
+      "Bash(git commit --quiet -m 'M1/2: Sidepull-Zugrichtung drehbar \\(FR-EDIT-08\\) *)"
     ]
   }
 }

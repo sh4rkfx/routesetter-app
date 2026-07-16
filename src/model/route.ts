@@ -91,6 +91,8 @@ function holdErrors(value: unknown, i: number): string[] {
   if (typeof h.role !== 'string') errs.push(`${p}.role ungültig`);
   if (h.beta !== null && typeof h.beta !== 'number') errs.push(`${p}.beta ungültig`);
   if (h.hand !== 'L' && h.hand !== 'R' && h.hand !== '') errs.push(`${p}.hand ungültig`);
+  if (h.dir !== undefined && (typeof h.dir !== 'number' || !isFinite(h.dir)))
+    errs.push(`${p}.dir ungültig`);
   return errs;
 }
 

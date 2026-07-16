@@ -63,6 +63,20 @@ export function initSheet(ctx: EditorContext): SheetController {
       seg.appendChild(b);
     }
     shapeRow.appendChild(seg);
+    // Sidepull: Zugrichtung in 45°-Schritten drehen (FR-EDIT-08)
+    if (h.shape === 'sidepull') {
+      const rot = document.createElement('button');
+      rot.className = 'mini';
+      rot.id = 'shRotate';
+      rot.title = 'Zugrichtung drehen (45°)';
+      rot.textContent = '⟳ Richtung';
+      rot.onclick = () => {
+        h.dir = ((h.dir ?? 0) + 45) % 360;
+        ctx.touch();
+        ctx.render();
+      };
+      shapeRow.appendChild(rot);
+    }
   }
 
   sheet.querySelectorAll<HTMLElement>('#segKind button').forEach(

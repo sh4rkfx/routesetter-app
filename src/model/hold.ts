@@ -31,6 +31,11 @@ export interface Hold {
   /** Reihenfolge im Zug, 1-basiert; null = nicht in Beta */
   beta: number | null;
   hand: HandSide;
+  /**
+   * Zugrichtung in Grad, nur für sidepull (FR-EDIT-08); 0/fehlend = Pfeil
+   * rechts wie im Prototyp. Additiv-optional — alte Routen bleiben gültig.
+   */
+  dir?: number;
 }
 
 export const HAND_SHAPES: readonly HandShape[] = [

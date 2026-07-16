@@ -156,9 +156,17 @@ function makeHold(
         'stroke-linecap': 'round',
       }),
     );
-  // Sidepull-Richtungspfeil (Richtung fix — drehbar erst M1, FR-EDIT-08)
-  if (h.shape === 'sidepull')
-    g.appendChild(el('path', { fill: '#fff', 'fill-opacity': 0.55, d: `M${cx + (r + 4)},${cy} l-8,-6 l0,12 Z` }));
+  // Sidepull-Richtungspfeil, drehbar über h.dir (FR-EDIT-08);
+  // ohne dir identisch zum Prototyp (Pfeil rechts)
+  if (h.shape === 'sidepull') {
+    const arrow = el('path', {
+      fill: '#fff',
+      'fill-opacity': 0.55,
+      d: `M${cx + (r + 4)},${cy} l-8,-6 l0,12 Z`,
+    });
+    if (h.dir) arrow.setAttribute('transform', `rotate(${h.dir} ${cx} ${cy})`);
+    g.appendChild(arrow);
+  }
   // Tritt-Ring: gestrichelt in Grad-Farbe
   if (foot)
     g.appendChild(
