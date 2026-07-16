@@ -1,0 +1,63 @@
+// Smoke-Test der App-Verdrahtung: boot() gegen das echte index.html-Markup.
+// Fängt Wiring-Fehler, die reine Unit-Tests nicht sehen (z. B. unbound
+// structuredClone in der History — "Illegal invocation").
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it } from 'vitest';
+import 'fake-indexeddb/auto';
+import { boot } from '../src/ui/app';
+
+function loadMarkup(): void {
+  const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+  const body = html
+    .replace(/[\s\S]*<body>/, '')
+    .replace(/<\/body>[\s\S]*/, '')
+    .replace(/<script[\s\S]*?<\/script>/g, '');
+  document.body.innerHTML = body;
+}
+
+describe('App-Boot (Verdrahtung)', () => {
+  beforeEach(loadMarkup);
+
+  it('boot() wirft nicht und rendert den Leerzustand', () => {
+    const app = boot();
+    expect(app.store.route.holds).toHaveLength(0);
+    expect(document.querySelectorAll('#toolbar .tool')).toHaveLength(7);
+    expect(document.querySelectorAll('#swatches .sw')).toHaveLength(8);
+    expect((document.getElementById('vtUndo') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('Seed → Undo → Redo über die echten Buttons (FR-EDIT-09)', () => {
+    const app = boot();
+    (document.getElementById('btnGen') as HTMLButtonElement).click();
+    const seeded = app.store.route.holds.length;
+    expect(seeded).toBeGreaterThan(5);
+    expect(document.querySelectorAll('.hold-hit').length).toBe(seeded);
+
+    const undoBtn = document.getElementById('vtUndo') as HTMLButtonElement;
+    const redoBtn = document.getElementById('vtRedo') as HTMLButtonElement;
+    expect(undoBtn.disabled).toBe(false);
+
+    undoBtn.click();
+    expect(app.store.route.holds).toHaveLength(0);
+    expect(document.querySelectorAll('.hold-hit')).toHaveLength(0);
+    expect(undoBtn.disabled).toBe(true);
+    expect(redoBtn.disabled).toBe(false);
+
+    redoBtn.click();
+    expect(app.store.route.holds).toHaveLength(seeded);
+    expect(document.querySelectorAll('.hold-hit').length).toBe(seeded);
+    expect(redoBtn.disabled).toBe(true);
+  });
+
+  it('Undo stellt auch Meta-Änderungen wieder her', () => {
+    const app = boot();
+    const grade = document.getElementById('mGrade') as HTMLSelectElement;
+    grade.value = '7a';
+    grade.dispatchEvent(new Event('change'));
+    expect(app.store.route.grade).toBe('7a');
+    (document.getElementById('vtUndo') as HTMLButtonElement).click();
+    expect(app.store.route.grade).toBe('6a');
+    expect(grade.value).toBe('6a');
+  });
+});

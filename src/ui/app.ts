@@ -6,6 +6,7 @@ import { DEFAULT_ASPECT } from '../model/route';
 import { renderOverlay } from '../render/engine';
 import { downloadPNG } from '../render/export';
 import type { EditorContext, Tool } from '../editor/context';
+import { History } from '../editor/history';
 import { attachPointer } from '../editor/pointer';
 import { initSheet, type SheetController } from '../editor/sheet';
 import { buildToolbar } from '../editor/tools';
@@ -58,9 +59,48 @@ export function boot(): App {
     $('emptyState').classList.toggle('hidden', store.route.holds.length > 0 || !!store.route.image);
   }
 
+  // Undo/Redo (FR-EDIT-09): touch() legt den Zustand nach jeder
+  // abgeschlossenen Änderung ab (Drag/Slider erzeugen genau einen Schritt,
+  // weil touch erst am Ende der Geste kommt).
+  // Wichtig: structuredClone als Arrow wrappen — als unbound Referenz wirft
+  // es bei Aufruf über this.clone() "Illegal invocation".
+  const history = new History<Route>((r) => structuredClone(r));
+
   function touch(): void {
     store.route.updated = Date.now();
     store.dirty = true;
+    history.push(store.route);
+    updateUndoUI();
+  }
+
+  function updateUndoUI(): void {
+    ($('vtUndo') as HTMLButtonElement).disabled = !history.canUndo();
+    ($('vtRedo') as HTMLButtonElement).disabled = !history.canRedo();
+  }
+
+  function restore(r: Route): void {
+    store.route = r;
+    store.selId = null;
+    store.betaCounter = Math.max(
+      0,
+      ...r.holds.filter((h) => h.beta != null).map((h) => h.beta as number),
+    );
+    refreshMeta(app);
+    applyPhoto();
+    sheet.close();
+    render();
+    store.dirty = true;
+    updateUndoUI();
+  }
+
+  function undo(): void {
+    const r = history.undo();
+    if (r) restore(r);
+  }
+
+  function redo(): void {
+    const r = history.redo();
+    if (r) restore(r);
   }
 
   function applyPhoto(): void {
@@ -138,6 +178,8 @@ export function boot(): App {
       sheet.close();
       render();
       store.dirty = false;
+      history.reset(r);
+      updateUndoUI();
     },
   };
 
@@ -169,6 +211,25 @@ export function boot(): App {
     }
   };
 
+  // Undo/Redo: Buttons + Tastatur (Strg/Cmd+Z, +Umschalt bzw. Strg+Y)
+  $('vtUndo').onclick = undo;
+  $('vtRedo').onclick = redo;
+  window.addEventListener('keydown', (e) => {
+    const t = e.target as HTMLElement;
+    // Text-Eingaben behalten ihr natives Undo
+    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return;
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    } else if (k === 'y') {
+      e.preventDefault();
+      redo();
+    }
+  });
+
   // View-Toggles
   $('vtBeta').onclick = (e) => {
     store.betaOn = !store.betaOn;
@@ -189,6 +250,8 @@ export function boot(): App {
   initLibrary(app);
   applyPhoto();
   render();
+  history.reset(store.route);
+  updateUndoUI();
   window.addEventListener('resize', sizeBoard);
   // Ungespeicherte Änderungen schützen (FR-DATA-03)
   window.addEventListener('beforeunload', (e) => {
