@@ -44,17 +44,20 @@ public/       manifest.webmanifest, Icons
 
 Gespeichert wird lokal auf dem Gerät (IndexedDB). Zum Teilen: **Export als PNG**.
 
-## Was v1 (M0) kann
+## Was v1 (M0+M1) kann
 
 - Wandfoto aufnehmen/hochladen, automatisch komprimiert (≤1400 px, JPEG), als Overlay-Hintergrund
 - Ohne Foto: T-Nut-Raster-Schema
 - Griffe & Tritte tippen, ziehen, Form/Größe/Rolle ändern, löschen
 - 7 Griff- + 3 Tritt-Formen, 8 Grad-Farben, Wandwinkel & Stil
-- Beta: pro Griff Hand (LH/RH) + Reihenfolge → farbige Bewegungslinie
+- Beta: pro Griff Hand (LH/RH) + Reihenfolge → farbige Bewegungslinie;
+  **Beta-Modus** als Werkzeug (Griffe in Reihenfolge antippen)
+- **Undo/Redo** (50 Schritte, auch per Strg/Cmd+Z), Sidepull-Zugrichtung drehbar
 - Seed-Generator (regelbasiert, offline): schlägt nach Grad/Winkel eine Griff-Leiter vor
-- Speichern / Laden / Löschen (IndexedDB), PNG-Export (2×) mit Titelzeile
+- Speichern / Laden / Löschen / **Duplizieren** (IndexedDB), PNG-Export (2×) mit Titelzeile,
+  **JSON-Backup** (Export/Import)
 
 ## Roadmap
 
-Siehe SPEC §15: M1 (Beta-Modus, Undo/Redo, JSON-Backup) → M2 (Kalibrierung, Grad-Check)
-→ M3 (PWA-Politur, CSV-Export) → M4 (KI-Setter online).
+Siehe SPEC §15: M2 (Kalibrierung, Grad-Check) → M3 (PWA-Politur, CSV-Export)
+→ M4 (KI-Setter online).

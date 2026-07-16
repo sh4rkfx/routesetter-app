@@ -1,5 +1,23 @@
 # Changelog
 
+## M1 — Editor-Feinschliff (2026-07-16)
+
+### Neu
+- **Undo/Redo** (FR-EDIT-09): 50 Schritte, Buttons ↩/↪ neben den View-Toggles,
+  Tastatur Strg/Cmd+Z (+Umschalt bzw. Strg+Y). Deckt Griffe, Meta, Farbe und Foto ab.
+- **Beta-Modus als Werkzeug** (FR-BETA-04): β-Tool in der Werkzeugleiste — Griffe in
+  Reihenfolge antippen, Hand alterniert automatisch, erneuter Tipp entfernt aus der Beta.
+- **Sidepull-Zugrichtung drehbar** (FR-EDIT-08): „⟳ Richtung"-Button im Griff-Panel
+  (45°-Schritte). Neues optionales Feld `Hold.dir` (Grad) — additiv, alte Routen
+  bleiben ohne Migration gültig.
+- **Route duplizieren** (FR-DATA-02): ⧉-Button pro Bibliothekseintrag.
+- **JSON-Backup** (FR-DATA-04): Route als JSON exportieren/importieren
+  (Bibliotheks-Footer), Import strikt gegen SPEC §9 validiert.
+
+### Intern
+- App-Smoke-Test: `boot()` gegen das echte `index.html`-Markup (fängt
+  Verdrahtungsfehler, z. B. unbound `structuredClone` → „Illegal invocation").
+
 ## M0 — Refactor (2026-07-15)
 
 Prototyp (`prototype/index.html`) in ein wartbares, typsicheres Projekt überführt —
