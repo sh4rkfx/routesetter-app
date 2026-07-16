@@ -71,6 +71,16 @@ export function renumberBeta(route: Route): number {
   return withB.length;
 }
 
+/** Tiefe Kopie mit neuer id und neuen Zeitstempeln (FR-DATA-02). */
+export function duplicateRoute(r: Route): Route {
+  const copy = structuredClone(r);
+  copy.id = uid();
+  copy.name = r.name + ' (Kopie)';
+  copy.created = Date.now();
+  copy.updated = Date.now();
+  return copy;
+}
+
 const ALL_SHAPES = new Set([...HAND_SHAPES, ...FOOT_SHAPES]);
 
 function holdErrors(value: unknown, i: number): string[] {

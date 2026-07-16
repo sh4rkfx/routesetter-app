@@ -3,6 +3,7 @@ import {
   betaChains,
   blankRoute,
   DEFAULT_ASPECT,
+  duplicateRoute,
   holdLabel,
   migrate,
   renumberBeta,
@@ -105,6 +106,22 @@ describe('betaChains / renumberBeta', () => {
     const counter = renumberBeta(r);
     expect(r.holds.map((h) => h.beta)).toEqual([1, 2]);
     expect(counter).toBe(2);
+  });
+});
+
+describe('duplicateRoute (FR-DATA-02)', () => {
+  it('tiefe Kopie mit neuer id, Namenszusatz und frischen Zeitstempeln', () => {
+    const r = blankRoute();
+    r.name = 'Feingewicht';
+    r.created = r.updated = 1000;
+    r.holds.push(hold());
+    const copy = duplicateRoute(r);
+    expect(copy.id).not.toBe(r.id);
+    expect(copy.name).toBe('Feingewicht (Kopie)');
+    expect(copy.created).toBeGreaterThan(1000);
+    expect(copy.holds).toEqual(r.holds);
+    expect(copy.holds[0]).not.toBe(r.holds[0]); // tiefe Kopie
+    expect(validateRoute(copy)).toBe(true);
   });
 });
 

@@ -1,7 +1,7 @@
 // Library-Drawer: gespeicherte Routen laden/löschen, neue Route (FR-DATA-01/02/03).
 import type { Route } from '../model/route';
-import { blankRoute } from '../model/route';
-import { dbDelete, dbGetAll } from '../storage/db';
+import { blankRoute, duplicateRoute } from '../model/route';
+import { dbDelete, dbGetAll, dbPut } from '../storage/db';
 import { toast } from './toast';
 import type { App } from './app';
 
@@ -45,6 +45,7 @@ export function initLibrary(app: App): void {
       ? `<img class="rthumb" src="${r.image}">`
       : `<div class="rthumb" style="display:flex;align-items:center;justify-content:center;color:var(--dim)">▢</div>`;
     d.innerHTML = `${thumb}<div class="t"><b>${escapeHtml(r.name)}</b><span>Font ${r.grade} · ${r.holds.length} Griffe · ${new Date(r.updated).toLocaleDateString('de-DE')}</span></div>
+      <button class="dup" title="Duplizieren">⧉</button>
       <button class="del" title="Löschen">✕</button>`;
     const load = () => {
       app.loadRoute(structuredClone(r));
@@ -52,6 +53,17 @@ export function initLibrary(app: App): void {
     };
     (d.querySelector('.t') as HTMLElement).onclick = load;
     (d.querySelector('.rthumb') as HTMLElement).onclick = load;
+    // Duplizieren (FR-DATA-02): Kopie direkt in der Bibliothek anlegen
+    (d.querySelector('.dup') as HTMLElement).onclick = async (e) => {
+      e.stopPropagation();
+      try {
+        await dbPut(duplicateRoute(r));
+        toast('Route dupliziert ✓');
+        open();
+      } catch {
+        toast('Duplizieren nicht möglich (Speicher blockiert).');
+      }
+    };
     (d.querySelector('.del') as HTMLElement).onclick = async (e) => {
       e.stopPropagation();
       if (confirm('Route löschen?')) {
