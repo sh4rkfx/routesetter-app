@@ -13,6 +13,7 @@ import { initSheet, type SheetController } from '../editor/sheet';
 import { buildToolbar } from '../editor/tools';
 import { seedHolds } from '../generator/seed';
 import { dbPut } from '../storage/db';
+import { ensurePersistentStorage } from '../storage/persist';
 import { initCalib, type CalibController } from './calib';
 import { initCheckSheet, type CheckController } from './check';
 import { initLibrary } from './library';
@@ -232,7 +233,10 @@ export function boot(): App {
   };
   $('btnExport').onclick = () => {
     downloadPNG(store.route, svg)
-      .then(() => toast('PNG exportiert ✓'))
+      .then((r) => {
+        if (r === 'shared') toast('PNG geteilt ✓');
+        else if (r === 'downloaded') toast('PNG exportiert ✓');
+      })
       .catch(() => toast('Export fehlgeschlagen'));
   };
   $('btnSave').onclick = async () => {
@@ -240,6 +244,7 @@ export function boot(): App {
       await dbPut(structuredClone(store.route));
       store.dirty = false;
       toast('Gespeichert ✓');
+      void ensurePersistentStorage();
     } catch {
       toast('Speichern nicht möglich (Sandbox?). Als Bild exportieren.');
     }
