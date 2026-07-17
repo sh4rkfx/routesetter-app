@@ -1,0 +1,15 @@
+﻿Label;Typ;Form;X;Y (von unten);Einheit;Größe;Rolle;Beta;Hand
+H1;Griff;Incut;48,7;9,7;%;16;Start;;L
+H2;Griff;Kante;62,7;10,7;%;15;Start;1;R
+H3;Griff;Incut;36,7;21,0;%;15;;2;L
+H4;Griff;Incut;61,6;32,3;%;15;;3;R
+H5;Griff;Incut;35,9;41,2;%;15;;4;L
+H6;Griff;Kante;63,1;51,5;%;16;;5;R
+H7;Griff;Incut;37,0;61,4;%;18;Crux;6;L
+H8;Griff;Incut;61,0;73,0;%;16;;7;R
+H9;Griff;Jug;32,4;82,6;%;22;Top;8;L
+F1;Tritt;Kante;38,4;14,0;%;9;;;
+F2;Tritt;Kante;68,2;26,4;%;9;;;
+F3;Tritt;Smear;34,8;38,8;%;12;;;
+F4;Tritt;Kante;71,3;51,2;%;9;;;
+F5;Tritt;Kante;35,1;63,6;%;9;;;

@@ -2,6 +2,7 @@
 import type { Route } from '../model/route';
 import { blankRoute, duplicateRoute } from '../model/route';
 import { downloadJSON, parseRouteJSON } from '../storage/backup';
+import { downloadCSV } from '../storage/csv';
 import { dbDelete, dbGetAll, dbPut } from '../storage/db';
 import { toast } from './toast';
 import type { App } from './app';
@@ -82,6 +83,11 @@ export function initLibrary(app: App): void {
   (document.getElementById('btnExportJSON') as HTMLElement).onclick = () => {
     downloadJSON(app.store.route);
     toast('JSON exportiert ✓');
+  };
+  // Griffliste (FR-EXP-02)
+  (document.getElementById('btnExportCSV') as HTMLElement).onclick = () => {
+    downloadCSV(app.store.route);
+    toast('CSV exportiert ✓');
   };
   const fileImport = document.getElementById('fileImportJSON') as HTMLInputElement;
   (document.getElementById('btnImportJSON') as HTMLElement).onclick = () => {
