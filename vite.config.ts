@@ -15,7 +15,7 @@ export default defineConfig({
       // vorbereitet, registriert wird ohne UI-Dialog.
       registerType: 'prompt',
       manifest: false, // manifest.webmanifest liegt fertig in public/
-      includeAssets: ['icon-192.png', 'icon-512.png', 'manifest.webmanifest'],
+      includeAssets: ['icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,webmanifest}'],
         // Fotos liegen als dataURL in IndexedDB — kein Runtime-Caching nötig.
