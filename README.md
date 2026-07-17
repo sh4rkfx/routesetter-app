@@ -62,7 +62,13 @@ Gespeichert wird lokal auf dem Gerät (IndexedDB). Zum Teilen: **Export als PNG*
 - **Griffliste als CSV** (cm oder %, deutsches Excel-Format), Update-Hinweis bei
   neuer App-Version, Install-Button (Chromium) bzw. „Zum Startbildschirm
   hinzufügen" (iOS), echte App-Icons (`npm run icons` regeneriert sie)
+- Mobile: Exporte öffnen das **System-Share-Sheet** (Android/iOS), gespeicherte
+  Routen sind gegen Speicher-Räumung geschützt (Persistent Storage)
 
 ## Roadmap
 
-Siehe SPEC §15: M4 (KI-Setter online, Claude API + Proxy, opt-in).
+- **M4 — KI-Setter** (online, Claude API + Proxy, opt-in; SPEC §13)
+- **M6a — Play Store**: Trusted Web Activity (Bubblewrap/PWABuilder); braucht
+  feste HTTPS-Domain mit `assetlinks.json`
+- **M6b — App Store**: Capacitor-Wrapper (WKWebView); Exporte laufen bereits
+  über die Share-Abstraktion, SW wird im Nativ-Build deaktiviert

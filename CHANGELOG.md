@@ -1,5 +1,23 @@
 # Changelog
 
+## M5 — Mobile Härtung (2026-07-17)
+
+Vorbereitung der Store-Portierung (Android/iOS); M4 (KI-Setter) bewusst
+zurückgestellt.
+
+### Neu
+- **Persistent Storage**: nach dem ersten Speichern wird
+  `navigator.storage.persist()` angefordert — schützt IndexedDB-Routen vor
+  Speicher-Räumung (v. a. Safari/iOS).
+- **Teilen statt Download auf dem Handy**: PNG/JSON/CSV öffnen auf
+  Touch-Geräten das System-Share-Sheet (Web Share API) — direkt ans
+  Setter-Team; am Desktop bleibt der Download. Gemeinsame Abstraktion
+  `util/download.ts`, zugleich Andockpunkt für den Capacitor-Wrapper (M6b).
+
+### Ausblick
+- M6a: Play Store via Trusted Web Activity (braucht feste HTTPS-Domain +
+  assetlinks.json), M6b: App Store via Capacitor.
+
 ## M3 — PWA-Politur (2026-07-17)
 
 ### Neu
