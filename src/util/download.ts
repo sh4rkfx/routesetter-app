@@ -1,8 +1,9 @@
-// Export-Ausgabe (M5): auf Touch-Geräten via Web Share API (Share-Sheet
-// auf Android/iOS — direkt ans Setter-Team), sonst klassischer Download.
-// Auch die Grundlage für den späteren Capacitor-Zweig (M6).
+// Export-Ausgabe (M5/M6b): in der Capacitor-Shell über die nativen
+// Filesystem/Share-Plugins (Blob-Downloads funktionieren in WKWebView
+// nicht), auf Touch-Browsern via Web Share API, sonst Download.
+import { isNativeShell, nativePlugins } from './native';
 
-export type ExportOutcome = 'shared' | 'downloaded' | 'cancelled';
+export type ExportOutcome = 'shared' | 'downloaded' | 'cancelled' | 'failed';
 
 /** Anchor-Download wie im Prototyp (URL nach 2 s freigeben). */
 export function download(blob: Blob, filename: string): void {
@@ -27,11 +28,37 @@ function canShareFile(file: File): boolean {
  * 'cancelled' = Nutzer hat das Share-Sheet abgebrochen (kein Fallback-
  * Download, kein Erfolgs-Toast).
  */
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((res, rej) => {
+    const rd = new FileReader();
+    rd.onload = () => res(String(rd.result).replace(/^data:[^,]*,/, ''));
+    rd.onerror = () => rej(new Error('Blob konnte nicht gelesen werden'));
+    rd.readAsDataURL(blob);
+  });
+}
+
+/** Nativ (Capacitor): Datei in den Cache schreiben und via Share-Sheet teilen. */
+async function shareNative(blob: Blob, filename: string, title?: string): Promise<ExportOutcome> {
+  try {
+    const { Filesystem, Share } = nativePlugins();
+    const data = await blobToBase64(blob);
+    const written = await Filesystem.writeFile({ path: filename, data, directory: 'CACHE' });
+    await Share.share({ title: title ?? filename, files: [written.uri] });
+    return 'shared';
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (err instanceof Error && (err.name === 'AbortError' || /cancel/i.test(msg)))
+      return 'cancelled';
+    return 'failed';
+  }
+}
+
 export async function shareOrDownload(
   blob: Blob,
   filename: string,
   title?: string,
 ): Promise<ExportOutcome> {
+  if (isNativeShell()) return shareNative(blob, filename, title);
   const file = new File([blob], filename, { type: blob.type });
   if (canShareFile(file)) {
     try {

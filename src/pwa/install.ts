@@ -3,6 +3,7 @@
 // iOS kennt das Event nicht; dort gilt die Anleitung in der README
 // ("Zum Startbildschirm hinzufügen").
 import { toast } from '../ui/toast';
+import { isNativeShell } from '../util/native';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -10,6 +11,8 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function setupInstall(): void {
+  // In der nativen Shell (M6b) ist die App bereits installiert
+  if (isNativeShell()) return;
   const btn = document.getElementById('btnInstall') as HTMLButtonElement | null;
   if (!btn) return;
   let deferred: BeforeInstallPromptEvent | null = null;

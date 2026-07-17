@@ -64,6 +64,20 @@ describe('SW-Update-Hinweis (FR-PWA-03)', () => {
     expect(document.getElementById('toast')?.textContent).toContain('installiert');
   });
 
+  it('Capacitor-Shell: kein SW, kein Install-Button (M6b)', () => {
+    vi.stubGlobal('Capacitor', { isNativePlatform: () => true });
+    registerSW.mockReturnValue(vi.fn());
+    setupPWA();
+    expect(registerSW).not.toHaveBeenCalled();
+
+    document.body.innerHTML =
+      '<button class="mini hidden" id="btnInstall">App installieren</button>';
+    setupInstall();
+    window.dispatchEvent(new Event('beforeinstallprompt'));
+    expect(document.getElementById('btnInstall')!.classList.contains('hidden')).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
   it('onRegisterError crasht nicht (Sandbox, NFR-06)', () => {
     registerSW.mockReturnValue(vi.fn());
     setupPWA();

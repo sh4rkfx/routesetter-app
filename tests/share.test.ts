@@ -75,6 +75,36 @@ describe('shareOrDownload (M5)', () => {
   });
 });
 
+describe('Capacitor-Shell (M6b)', () => {
+  function stubNative(share: ReturnType<typeof vi.fn>): void {
+    vi.stubGlobal('Capacitor', {
+      isNativePlatform: () => true,
+      Plugins: {
+        Filesystem: {
+          writeFile: vi.fn().mockResolvedValue({ uri: 'file:///cache/topo.png' }),
+        },
+        Share: { share },
+      },
+    });
+  }
+
+  it('teilt über Filesystem+Share-Plugins statt Download', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    stubNative(share);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    expect(await shareOrDownload(blob(), 'topo.png', 'Feingewicht')).toBe('shared');
+    expect(share).toHaveBeenCalledWith({ title: 'Feingewicht', files: ['file:///cache/topo.png'] });
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it('Abbruch im nativen Sheet ⇒ cancelled, Plugin-Fehler ⇒ failed', async () => {
+    stubNative(vi.fn().mockRejectedValue(new Error('Share canceled')));
+    expect(await shareOrDownload(blob(), 'a.txt')).toBe('cancelled');
+    stubNative(vi.fn().mockRejectedValue(new Error('kaputt')));
+    expect(await shareOrDownload(blob(), 'a.txt')).toBe('failed');
+  });
+});
+
 describe('Persistent Storage (M5)', () => {
   it('fordert persist() an, wenn noch nicht persistiert', async () => {
     const persist = vi.fn().mockResolvedValue(true);

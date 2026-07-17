@@ -236,6 +236,7 @@ export function boot(): App {
       .then((r) => {
         if (r === 'shared') toast('PNG geteilt ✓');
         else if (r === 'downloaded') toast('PNG exportiert ✓');
+        else if (r === 'failed') toast('Export fehlgeschlagen');
       })
       .catch(() => toast('Export fehlgeschlagen'));
   };

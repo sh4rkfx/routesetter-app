@@ -79,9 +79,10 @@ export function initLibrary(app: App): void {
   (document.getElementById('btnLibrary') as HTMLElement).onclick = () => void open();
   scrim.onclick = close;
 
-  const exportToast = (kind: string) => (r: 'shared' | 'downloaded' | 'cancelled') => {
+  const exportToast = (kind: string) => (r: 'shared' | 'downloaded' | 'cancelled' | 'failed') => {
     if (r === 'shared') toast(`${kind} geteilt ✓`);
     else if (r === 'downloaded') toast(`${kind} exportiert ✓`);
+    else if (r === 'failed') toast(`${kind}-Export fehlgeschlagen`);
   };
   // JSON-Backup (FR-DATA-04): aktuelle Route sichern / Datei laden
   (document.getElementById('btnExportJSON') as HTMLElement).onclick = () => {

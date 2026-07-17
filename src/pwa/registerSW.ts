@@ -2,8 +2,12 @@
 // registerType 'prompt' (vite.config.ts): wartet ein neuer SW, zeigen wir
 // einen Banner; "Neu laden" aktiviert ihn und lädt die Seite neu.
 import { registerSW } from 'virtual:pwa-register';
+import { isNativeShell } from '../util/native';
 
 export function setupPWA(): void {
+  // Capacitor-Shell (M6b): Assets liegen lokal im App-Bundle, Updates
+  // kommen über den Store — kein Service Worker, kein Update-Banner.
+  if (isNativeShell()) return;
   const updateSW = registerSW({
     onNeedRefresh() {
       showUpdateBar(() => void updateSW(true));
