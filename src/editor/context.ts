@@ -11,6 +11,9 @@ export interface Tool {
 
 export interface EditorContext {
   readonly route: Route;
+  /** 'calib' leitet Taps an die Kalibrierung um (M2, FR-WALL-06). */
+  readonly mode: 'edit' | 'calib';
+  calibTap(p: { nx: number; ny: number }): void;
   selId: string | null;
   tool: Tool;
   /** Laufender Beta-Zähler (Prototyp: betaCounter). */

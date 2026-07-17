@@ -75,6 +75,37 @@ describe('App-Boot (Verdrahtung)', () => {
     expect(app.store.route.holds).toHaveLength(count);
   });
 
+  it('Kalibrier-Flow: Maßstab setzen und entfernen (FR-WALL-06)', () => {
+    const app = boot();
+    (document.getElementById('btnCalib') as HTMLButtonElement).click();
+    const bar = document.getElementById('calibBar') as HTMLElement;
+    expect(bar.dataset.open).toBe('1');
+    expect(app.store.calibMode).toBe(true);
+
+    // zwei Messpunkte (im Browser via Tap; hier direkt in den Store)
+    app.store.calibDraft = [
+      { nx: 0.2, ny: 0.5 },
+      { nx: 0.7, ny: 0.5 },
+    ];
+    const cm = document.getElementById('calibCm') as HTMLInputElement;
+    cm.value = '150';
+    cm.dispatchEvent(new Event('input'));
+    const apply = document.getElementById('calibApply') as HTMLButtonElement;
+    expect(apply.disabled).toBe(false);
+    apply.click();
+    expect(app.store.route.calib).toEqual({ ax: 0.2, ay: 0.5, bx: 0.7, by: 0.5, cm: 150 });
+    expect(app.store.calibMode).toBe(false);
+    expect(document.querySelector('#overlay .scalebar')).not.toBeNull();
+
+    // Entfernen (und Undo bringt den Maßstab zurück)
+    (document.getElementById('btnCalib') as HTMLButtonElement).click();
+    (document.getElementById('calibRemove') as HTMLButtonElement).click();
+    expect(app.store.route.calib).toBeUndefined();
+    expect(document.querySelector('#overlay .scalebar')).toBeNull();
+    (document.getElementById('vtUndo') as HTMLButtonElement).click();
+    expect(app.store.route.calib?.cm).toBe(150);
+  });
+
   it('Undo stellt auch Meta-Änderungen wieder her', () => {
     const app = boot();
     const grade = document.getElementById('mGrade') as HTMLSelectElement;

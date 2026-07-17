@@ -38,7 +38,7 @@ svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke
   background:var(--panel);flex:none;overflow-x:auto}
 .meta label{font-size:11px;color:var(--dim);margin-right:-2px}
 select,.mini{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;
-  padding:7px 9px;font-size:13px;font-weight:600}
+  padding:7px 9px;font-size:13px;font-weight:600;white-space:nowrap}
 .swatches{display:flex;gap:6px}
 .sw{width:24px;height:24px;border-radius:7px;border:2px solid transparent;cursor:pointer;flex:none}
 .sw[data-active="1"]{border-color:var(--ink);transform:scale(1.08)}
@@ -75,6 +75,17 @@ main{flex:1;position:relative;overflow:hidden;background:
 .tool small{position:absolute;bottom:2px;right:4px;font-size:8px;font-weight:800;letter-spacing:0}
 .tool .swatchdot{width:18px;height:18px;border-radius:5px;border:1.5px solid rgba(255,255,255,.5)}
 .tool[data-active="1"] .swatchdot{border-color:#151515}
+
+/* ---- Kalibrier-Leiste (M2) ---- */
+.calibbar{position:absolute;left:50%;top:12px;transform:translate(-50%,-160%);transition:transform .2s;
+  display:flex;gap:8px;align-items:center;background:rgba(20,23,27,.92);backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:12px;padding:8px 10px;z-index:15;max-width:calc(100vw - 16px);
+  flex-wrap:wrap;justify-content:center}
+.calibbar[data-open="1"]{transform:translate(-50%,0)}
+.calibbar #calibHint{font-size:13px;font-weight:600}
+.calibbar input[type=number]{width:72px;background:var(--panel-2);border:1px solid var(--line);
+  color:var(--ink);border-radius:8px;padding:7px 9px;font-size:13px;font-weight:600}
+.calibbar .mini:disabled{opacity:.4;cursor:default}
 
 /* view toggles top-right */
 .viewtoggles{position:absolute;right:12px;top:12px;display:flex;gap:6px}

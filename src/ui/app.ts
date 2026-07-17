@@ -12,6 +12,7 @@ import { initSheet, type SheetController } from '../editor/sheet';
 import { buildToolbar } from '../editor/tools';
 import { seedHolds } from '../generator/seed';
 import { dbPut } from '../storage/db';
+import { initCalib, type CalibController } from './calib';
 import { initLibrary } from './library';
 import { initMeta, refreshMeta } from './meta';
 import { toast } from './toast';
@@ -24,6 +25,9 @@ export interface AppStore {
   betaOn: boolean;
   labelsOn: boolean;
   dirty: boolean;
+  /** Kalibrier-Modus (M2, FR-WALL-06) */
+  calibMode: boolean;
+  calibDraft: { nx: number; ny: number }[];
 }
 
 export interface App {
@@ -45,6 +49,8 @@ export function boot(): App {
     betaOn: false,
     labelsOn: true,
     dirty: false,
+    calibMode: false,
+    calibDraft: [],
   };
 
   const svg = $('overlay') as unknown as SVGSVGElement;
@@ -55,6 +61,8 @@ export function boot(): App {
       betaOn: store.betaOn,
       labelsOn: store.labelsOn,
       selId: store.selId,
+      calibMode: store.calibMode,
+      calibDraft: store.calibDraft,
     });
     $('emptyState').classList.toggle('hidden', store.route.holds.length > 0 || !!store.route.image);
   }
@@ -79,6 +87,7 @@ export function boot(): App {
   }
 
   function restore(r: Route): void {
+    calib?.cancel();
     store.route = r;
     store.selId = null;
     store.betaCounter = Math.max(
@@ -131,11 +140,15 @@ export function boot(): App {
     board.style.height = Math.round(w * aspect) + 'px';
   }
 
-  // Editor-Anbindung über schmalen Kontext (sheet wird direkt danach erzeugt)
+  // Editor-Anbindung über schmalen Kontext (sheet/calib direkt danach erzeugt)
   const ctx: EditorContext = {
     get route() {
       return store.route;
     },
+    get mode() {
+      return store.calibMode ? ('calib' as const) : ('edit' as const);
+    },
+    calibTap: (p) => calib.tap(p),
     get selId() {
       return store.selId;
     },
@@ -177,6 +190,7 @@ export function boot(): App {
     render,
     applyPhoto,
     loadRoute(r: Route): void {
+      calib?.cancel();
       store.route = r;
       store.selId = null;
       store.betaCounter = Math.max(
@@ -251,6 +265,9 @@ export function boot(): App {
     (e.currentTarget as HTMLElement).dataset.on = store.labelsOn ? '1' : '0';
     render();
   };
+
+  // Kalibrier-Controller (ctx.calibTap/restore greifen erst zur Laufzeit zu)
+  const calib: CalibController = initCalib(app);
 
   // Boot
   initMeta(app);

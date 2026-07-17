@@ -37,6 +37,7 @@
   <button class="mini" id="btnPhoto">Foto</button>
   <input type="file" id="filePhoto" accept="image/*" class="hidden">
   <button class="mini" id="btnClearPhoto" title="Foto entfernen">✕ Foto</button>
+  <button class="mini" id="btnCalib" title="Zwei Punkte mit bekanntem Abstand tippen → cm-Skala">Maßstab</button>
 </div>
 
 <main>
@@ -53,6 +54,17 @@
   </div>
 
   <div class="toolbar" id="toolbar"></div>
+
+  <!-- Kalibrier-Leiste (M2, FR-WALL-06) -->
+  <div class="calibbar" id="calibBar">
+    <span class="cap">Maßstab</span>
+    <span id="calibHint">Tippe Punkt A</span>
+    <input type="number" id="calibCm" min="1" max="2000" step="1" value="100" aria-label="Abstand in cm">
+    <span class="cap">cm</span>
+    <button class="mini" id="calibApply" disabled>Übernehmen</button>
+    <button class="mini" id="calibRemove">✕ Entfernen</button>
+    <button class="mini" id="calibCancel">Abbrechen</button>
+  </div>
 
   <div class="viewtoggles">
     <button class="vt" id="vtUndo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled>↩</button>

@@ -6,6 +6,7 @@ import type { Route } from '../model/route';
 import { betaChains, holdLabel, viewBoxOf } from '../model/route';
 import type { GradeColor } from '../model/palette';
 import { COLORS, LH_COLOR, RH_COLOR, mix } from '../model/palette';
+import { cmPerUnit } from '../model/calib';
 
 export const NS = 'http://www.w3.org/2000/svg';
 
@@ -77,6 +78,10 @@ export interface ViewOptions {
   betaOn: boolean;
   labelsOn: boolean;
   selId: string | null;
+  /** Kalibrier-Modus aktiv (M2): Punkt-Marker statt Maßstabsbalken zeigen */
+  calibMode?: boolean;
+  /** Bereits getippte Kalibrier-Punkte (0–2), normalisiert */
+  calibDraft?: { nx: number; ny: number }[];
 }
 
 /** Form-Charakter über Skalierung/Jitter (SPEC §11). */
@@ -286,4 +291,82 @@ export function renderOverlay(svg: SVGSVGElement, route: Route, view: ViewOption
   svg.appendChild(bg);
   drawBeta(bg, route, vb);
   route.holds.forEach((h, i) => svg.appendChild(makeHold(route, h, i, C, vb, view)));
+  // cm-Skala (M2, FR-WALL-06); im Kalibrier-Modus stattdessen die Punkte
+  if (view.calibMode) drawCalibDraft(svg, view.calibDraft ?? [], vb);
+  else if (route.calib) drawScaleBar(svg, route, vb);
+}
+
+/** "Schöne" Balkenlänge: rund, nahe 20 % der Board-Breite. */
+export function pickScaleCm(k: number, vbWidth: number): number {
+  const target = vbWidth * 0.2 * k;
+  const nice = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500];
+  let best = nice[0]!;
+  for (const n of nice) if (Math.abs(n - target) < Math.abs(best - target)) best = n;
+  return best;
+}
+
+// Alle Farben konkret (Export-sicher, SPEC §11): weiß mit dunkler Kontur.
+const INK_DARK = '#0e1114';
+
+function drawScaleBar(svg: SVGSVGElement, route: Route, vb: { w: number; h: number }): void {
+  const k = cmPerUnit(route);
+  if (k == null) return;
+  const cm = pickScaleCm(k, vb.w);
+  const len = cm / k;
+  const x = 25,
+    y = vb.h - 25;
+  const g = el('g', { class: 'scalebar' });
+  g.appendChild(el('rect', { x: x - 8, y: y - 34, width: len + 16, height: 44, rx: 8, fill: INK_DARK, 'fill-opacity': 0.55 }));
+  g.appendChild(el('line', { x1: x, y1: y, x2: x + len, y2: y, stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  g.appendChild(el('line', { x1: x, y1: y - 7, x2: x, y2: y + 7, stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  g.appendChild(el('line', { x1: x + len, y1: y - 7, x2: x + len, y2: y + 7, stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  const t = el('text', {
+    x: x + len / 2,
+    y: y - 12,
+    'font-size': 20,
+    'font-weight': 800,
+    fill: '#fff',
+    stroke: INK_DARK,
+    'stroke-width': 4,
+    'paint-order': 'stroke',
+    'text-anchor': 'middle',
+    'font-family': 'inherit',
+  });
+  t.textContent = `${cm} cm`;
+  g.appendChild(t);
+  svg.appendChild(g);
+}
+
+function drawCalibDraft(
+  svg: SVGSVGElement,
+  pts: { nx: number; ny: number }[],
+  vb: { w: number; h: number },
+): void {
+  const g = el('g', { class: 'calibdraft' });
+  const P = pts.map((p) => [p.nx * vb.w, p.ny * vb.h] as const);
+  if (P.length === 2) {
+    const [a, b] = [P[0]!, P[1]!];
+    g.appendChild(
+      el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#fff', 'stroke-width': 2.5, 'stroke-dasharray': '6 6', 'stroke-opacity': 0.9 }),
+    );
+  }
+  P.forEach(([x, y], i) => {
+    g.appendChild(el('circle', { cx: x, cy: y, r: 14, fill: 'none', stroke: '#fff', 'stroke-width': 2.5 }));
+    g.appendChild(el('line', { x1: x - 20, y1: y, x2: x + 20, y2: y, stroke: '#fff', 'stroke-width': 1.5, 'stroke-opacity': 0.8 }));
+    g.appendChild(el('line', { x1: x, y1: y - 20, x2: x, y2: y + 20, stroke: '#fff', 'stroke-width': 1.5, 'stroke-opacity': 0.8 }));
+    const t = el('text', {
+      x: x + 18,
+      y: y - 14,
+      'font-size': 20,
+      'font-weight': 800,
+      fill: '#fff',
+      stroke: INK_DARK,
+      'stroke-width': 4,
+      'paint-order': 'stroke',
+      'font-family': 'inherit',
+    });
+    t.textContent = i === 0 ? 'A' : 'B';
+    g.appendChild(t);
+  });
+  svg.appendChild(g);
 }

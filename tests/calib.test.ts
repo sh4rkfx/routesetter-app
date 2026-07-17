@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cmPerUnit, distanceCm } from '../src/model/calib';
 import { blankRoute, validateRoute } from '../src/model/route';
+import { pickScaleCm, renderOverlay } from '../src/render/engine';
 import { parseRouteJSON, routeToJSON } from '../src/storage/backup';
 
 // Uniforme Test-Lane 160×260 cm: damit der 2-Punkt-Maßstab exakt ist,
@@ -68,5 +69,48 @@ describe('Kalibrierung (FR-WALL-06)', () => {
     const back = parseRouteJSON(routeToJSON(r));
     expect(back.calib).toEqual(r.calib);
     expect(back.bodyHeight).toBe(165);
+  });
+});
+
+describe('Maßstabs-Rendering (M2)', () => {
+  const view = { betaOn: false, labelsOn: false, selId: null };
+  const fresh = () =>
+    document.createElementNS('http://www.w3.org/2000/svg', 'svg') as SVGSVGElement;
+
+  it('pickScaleCm wählt runde Werte nahe 20 % der Breite', () => {
+    // 0,16 cm/Einheit × 1000 Einheiten = 160-cm-Wand ⇒ Ziel 32 cm ⇒ 25
+    expect(pickScaleCm(0.16, 1000)).toBe(25);
+    // 4-m-Wand ⇒ Ziel 80 cm ⇒ 75
+    expect(pickScaleCm(0.4, 1000)).toBe(75);
+  });
+
+  it('kalibriert: Skalenbalken mit cm-Label, Export-sicher (keine CSS-Variablen)', () => {
+    const svg = fresh();
+    renderOverlay(svg, calibratedRoute(), view);
+    expect(svg.querySelector('.scalebar')).not.toBeNull();
+    expect(svg.innerHTML).toContain('25 cm');
+    expect(svg.innerHTML).not.toContain('var(--');
+  });
+
+  it('unkalibriert: kein Balken (Bestandsverhalten unverändert)', () => {
+    const svg = fresh();
+    renderOverlay(svg, blankRoute(), view);
+    expect(svg.querySelector('.scalebar')).toBeNull();
+  });
+
+  it('Kalibrier-Modus: Punkt-Marker A/B + Linie statt Balken', () => {
+    const svg = fresh();
+    renderOverlay(svg, calibratedRoute(), {
+      ...view,
+      calibMode: true,
+      calibDraft: [
+        { nx: 0.2, ny: 0.5 },
+        { nx: 0.8, ny: 0.5 },
+      ],
+    });
+    expect(svg.querySelector('.scalebar')).toBeNull();
+    expect(svg.querySelector('.calibdraft')).not.toBeNull();
+    expect(svg.innerHTML).toContain('>A</text>');
+    expect(svg.innerHTML).toContain('>B</text>');
   });
 });

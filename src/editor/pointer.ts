@@ -36,6 +36,11 @@ export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
   let drag: { h: Hold; moved: boolean } | null = null;
 
   svg.addEventListener('pointerdown', (e) => {
+    // Kalibrier-Modus: jeder Tap setzt einen Messpunkt (FR-WALL-06)
+    if (ctx.mode === 'calib') {
+      ctx.calibTap(clientToNorm(svg, ctx.route, e));
+      return;
+    }
     const hit = (e.target as Element).closest('.hold-hit') as SVGElement | null;
     if (hit) {
       const h = ctx.route.holds.find((x) => x.id === hit.dataset.id);
