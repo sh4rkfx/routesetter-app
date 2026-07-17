@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // virtual:pwa-register existiert nur im Vite-Build — für den Test mocken
-const registerSW = vi.fn();
+// (vi.hoisted, weil vi.mock an den Dateianfang gehoistet wird)
+const { registerSW } = vi.hoisted(() => ({ registerSW: vi.fn() }));
 vi.mock('virtual:pwa-register', () => ({ registerSW }));
 
 import { setupPWA, showUpdateBar } from '../src/pwa/registerSW';
