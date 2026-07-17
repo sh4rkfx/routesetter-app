@@ -79,15 +79,17 @@ export function initLibrary(app: App): void {
   (document.getElementById('btnLibrary') as HTMLElement).onclick = () => void open();
   scrim.onclick = close;
 
+  const exportToast = (kind: string) => (r: 'shared' | 'downloaded' | 'cancelled') => {
+    if (r === 'shared') toast(`${kind} geteilt ✓`);
+    else if (r === 'downloaded') toast(`${kind} exportiert ✓`);
+  };
   // JSON-Backup (FR-DATA-04): aktuelle Route sichern / Datei laden
   (document.getElementById('btnExportJSON') as HTMLElement).onclick = () => {
-    downloadJSON(app.store.route);
-    toast('JSON exportiert ✓');
+    void downloadJSON(app.store.route).then(exportToast('JSON'));
   };
   // Griffliste (FR-EXP-02)
   (document.getElementById('btnExportCSV') as HTMLElement).onclick = () => {
-    downloadCSV(app.store.route);
-    toast('CSV exportiert ✓');
+    void downloadCSV(app.store.route).then(exportToast('CSV'));
   };
   const fileImport = document.getElementById('fileImportJSON') as HTMLInputElement;
   (document.getElementById('btnImportJSON') as HTMLElement).onclick = () => {

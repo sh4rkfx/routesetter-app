@@ -3,6 +3,7 @@
 // Voraussetzung aus SPEC §11: keine CSS-Variablen in SVG-Attributen —
 // die Engine setzt alle Farben als konkrete Hex-Werte.
 import type { Route } from '../model/route';
+import { shareOrDownload, type ExportOutcome } from '../util/download';
 import { NS, viewBoxOf } from './engine';
 
 export const EXPORT_SCALE = 2;
@@ -58,12 +59,8 @@ export async function exportPNG(
   );
 }
 
-/** Export + Download-Anstoß wie im Prototyp (Anchor-Klick, URL nach 2 s freigeben). */
-export async function downloadPNG(route: Route, svg: SVGSVGElement): Promise<void> {
+/** Export + Teilen/Download (M5: Share-Sheet auf Touch-Geräten). */
+export async function downloadPNG(route: Route, svg: SVGSVGElement): Promise<ExportOutcome> {
   const blob = await exportPNG(route, svg);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = exportFilename(route);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return shareOrDownload(blob, exportFilename(route), `${route.name} · Font ${route.grade}`);
 }

@@ -3,6 +3,7 @@
 // SPEC §9 (via migrate) — kaputte Dateien laden nie kaputte Routen.
 import type { Route } from '../model/route';
 import { migrate } from '../model/route';
+import { shareOrDownload, type ExportOutcome } from '../util/download';
 
 export function routeToJSON(route: Route): string {
   return JSON.stringify(route, null, 2);
@@ -23,12 +24,8 @@ export function parseRouteJSON(text: string): Route {
   return migrate(data);
 }
 
-/** Download wie beim PNG-Export: Anchor-Klick, URL nach 2 s freigeben. */
-export function downloadJSON(route: Route): void {
+/** Teilen/Download wie beim PNG-Export (M5). */
+export function downloadJSON(route: Route): Promise<ExportOutcome> {
   const blob = new Blob([routeToJSON(route)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = backupFilename(route);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return shareOrDownload(blob, backupFilename(route));
 }

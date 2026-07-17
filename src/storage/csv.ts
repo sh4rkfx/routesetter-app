@@ -6,6 +6,7 @@ import type { HandKind, HandShape } from '../model/hold';
 import { SHAPES } from '../model/palette';
 import type { Route } from '../model/route';
 import { holdLabel, viewBoxOf } from '../model/route';
+import { shareOrDownload, type ExportOutcome } from '../util/download';
 
 const SEP = ';';
 
@@ -53,12 +54,8 @@ export function csvFilename(route: Route): string {
   return (route.name || 'route').replace(/\s+/g, '_') + '_' + route.grade + '_griffe.csv';
 }
 
-/** Download wie bei PNG/JSON: Anchor-Klick, URL nach 2 s freigeben. */
-export function downloadCSV(route: Route): void {
+/** Teilen/Download wie bei PNG/JSON (M5). */
+export function downloadCSV(route: Route): Promise<ExportOutcome> {
   const blob = new Blob([holdsToCSV(route)], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = csvFilename(route);
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return shareOrDownload(blob, csvFilename(route));
 }
