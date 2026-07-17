@@ -7,6 +7,7 @@ import { betaChains, holdLabel, viewBoxOf } from '../model/route';
 import type { GradeColor } from '../model/palette';
 import { COLORS, LH_COLOR, RH_COLOR, mix } from '../model/palette';
 import { cmPerUnit } from '../model/calib';
+import { reachChecks } from '../model/check';
 
 export const NS = 'http://www.w3.org/2000/svg';
 
@@ -82,6 +83,8 @@ export interface ViewOptions {
   calibMode?: boolean;
   /** Bereits getippte Kalibrier-Punkte (0–2), normalisiert */
   calibDraft?: { nx: number; ny: number }[];
+  /** Check-Ansicht (M2): Zugweiten in cm + Reach-/Morpho-Färbung */
+  checkOn?: boolean;
 }
 
 /** Form-Charakter über Skalierung/Jitter (SPEC §11). */
@@ -291,9 +294,53 @@ export function renderOverlay(svg: SVGSVGElement, route: Route, view: ViewOption
   svg.appendChild(bg);
   drawBeta(bg, route, vb);
   route.holds.forEach((h, i) => svg.appendChild(makeHold(route, h, i, C, vb, view)));
+  if (view.checkOn && !view.calibMode) drawChecks(svg, route, vb);
   // cm-Skala (M2, FR-WALL-06); im Kalibrier-Modus stattdessen die Punkte
   if (view.calibMode) drawCalibDraft(svg, view.calibDraft ?? [], vb);
   else if (route.calib) drawScaleBar(svg, route, vb);
+}
+
+/** Farben je Reach-Level — konkret, Export-sicher. */
+export const CHECK_COLORS = { ok: '#c9cfd8', wide: '#f2c023', morpho: '#ff556e' } as const;
+
+function drawChecks(svg: SVGSVGElement, route: Route, vb: { w: number; h: number }): void {
+  const checks = reachChecks(route);
+  if (!checks) return;
+  const g = el('g', { class: 'checks' });
+  for (const c of checks) {
+    const x1 = c.from.nx * vb.w,
+      y1 = c.from.ny * vb.h,
+      x2 = c.to.nx * vb.w,
+      y2 = c.to.ny * vb.h;
+    const col = CHECK_COLORS[c.level];
+    g.appendChild(
+      el('line', {
+        x1,
+        y1,
+        x2,
+        y2,
+        stroke: col,
+        'stroke-width': c.level === 'ok' ? 2 : 3,
+        'stroke-dasharray': '4 7',
+        opacity: c.level === 'ok' ? 0.35 : 0.7,
+      }),
+    );
+    const t = el('text', {
+      x: (x1 + x2) / 2,
+      y: (y1 + y2) / 2 - 8,
+      'font-size': 19,
+      'font-weight': 800,
+      fill: col,
+      stroke: INK_DARK,
+      'stroke-width': 4,
+      'paint-order': 'stroke',
+      'text-anchor': 'middle',
+      'font-family': 'inherit',
+    });
+    t.textContent = `${Math.round(c.cm)} cm`;
+    g.appendChild(t);
+  }
+  svg.appendChild(g);
 }
 
 /** "Schöne" Balkenlänge: rund, nahe 20 % der Board-Breite. */

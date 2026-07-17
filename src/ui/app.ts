@@ -1,5 +1,6 @@
 // App-Boot & State-Verdrahtung: hier laufen Modell, Engine, Editor,
 // Generator und Storage zusammen. Einziger Ort mit App-weitem Zustand.
+import { cmPerUnit } from '../model/calib';
 import type { Route } from '../model/route';
 import { blankRoute, renumberBeta } from '../model/route';
 import { DEFAULT_ASPECT } from '../model/route';
@@ -28,6 +29,8 @@ export interface AppStore {
   /** Kalibrier-Modus (M2, FR-WALL-06) */
   calibMode: boolean;
   calibDraft: { nx: number; ny: number }[];
+  /** Check-Ansicht (M2): Zugweiten + Reach-/Morpho-Markierung */
+  checkOn: boolean;
 }
 
 export interface App {
@@ -51,6 +54,7 @@ export function boot(): App {
     dirty: false,
     calibMode: false,
     calibDraft: [],
+    checkOn: false,
   };
 
   const svg = $('overlay') as unknown as SVGSVGElement;
@@ -63,6 +67,7 @@ export function boot(): App {
       selId: store.selId,
       calibMode: store.calibMode,
       calibDraft: store.calibDraft,
+      checkOn: store.checkOn,
     });
     $('emptyState').classList.toggle('hidden', store.route.holds.length > 0 || !!store.route.image);
   }
@@ -263,6 +268,16 @@ export function boot(): App {
   $('vtLabels').onclick = (e) => {
     store.labelsOn = !store.labelsOn;
     (e.currentTarget as HTMLElement).dataset.on = store.labelsOn ? '1' : '0';
+    render();
+  };
+  // Check-Ansicht (M2): braucht einen gesetzten Maßstab
+  $('vtCheck').onclick = (e) => {
+    if (!store.checkOn && cmPerUnit(store.route) == null) {
+      toast('Erst Maßstab setzen (Button „Maßstab" in der Meta-Leiste).');
+      return;
+    }
+    store.checkOn = !store.checkOn;
+    (e.currentTarget as HTMLElement).dataset.on = store.checkOn ? '1' : '0';
     render();
   };
 
