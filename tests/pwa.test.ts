@@ -6,6 +6,7 @@ const { registerSW } = vi.hoisted(() => ({ registerSW: vi.fn() }));
 vi.mock('virtual:pwa-register', () => ({ registerSW }));
 
 import { setupPWA, showUpdateBar } from '../src/pwa/registerSW';
+import { setupInstall } from '../src/pwa/install';
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -35,6 +36,32 @@ describe('SW-Update-Hinweis (FR-PWA-03)', () => {
     expect(document.querySelectorAll('#updateBar')).toHaveLength(1);
     (document.querySelector('#updateBar button[title^="Später"]') as HTMLButtonElement).click();
     expect(document.getElementById('updateBar')).toBeNull();
+  });
+
+  it('Install-Flow: Button erscheint bei beforeinstallprompt, Prompt beim Klick', async () => {
+    document.body.innerHTML =
+      '<button class="mini hidden" id="btnInstall">App installieren</button><div id="toast"></div>';
+    setupInstall();
+    const btn = document.getElementById('btnInstall') as HTMLButtonElement;
+    expect(btn.classList.contains('hidden')).toBe(true);
+
+    const prompt = vi.fn().mockResolvedValue(undefined);
+    const ev = new Event('beforeinstallprompt') as Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: string }>;
+    };
+    ev.prompt = prompt;
+    ev.userChoice = Promise.resolve({ outcome: 'accepted' });
+    window.dispatchEvent(ev);
+    expect(btn.classList.contains('hidden')).toBe(false);
+
+    btn.click();
+    await Promise.resolve();
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(btn.classList.contains('hidden')).toBe(true);
+
+    window.dispatchEvent(new Event('appinstalled'));
+    expect(document.getElementById('toast')?.textContent).toContain('installiert');
   });
 
   it('onRegisterError crasht nicht (Sandbox, NFR-06)', () => {

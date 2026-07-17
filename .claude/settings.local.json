@@ -23,7 +23,8 @@
       "Bash(git commit --quiet -m 'M2/4: Grad-Konsistenz-Check + Ergebnis-Sheet \\(§12-Backlog\\) *)",
       "Bash(git commit --quiet -m 'M3/1: SW-Update-Hinweis — Banner mit '\\\\''Neu laden'\\\\'' \\(FR-PWA-03\\) *)",
       "Bash(node tools/make-icons.mjs)",
-      "Bash(git commit --quiet -m 'M3/2: Echte App-Icons — generiert aus dem Engine-Blob-Algorithmus *)"
+      "Bash(git commit --quiet -m 'M3/2: Echte App-Icons — generiert aus dem Engine-Blob-Algorithmus *)",
+      "Bash(git commit --quiet -m 'M3/3: Install-Flow — beforeinstallprompt + Button in der Bibliothek *)"
     ]
   }
 }
