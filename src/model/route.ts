@@ -1,6 +1,19 @@
 import type { Hold } from './hold';
 import { FOOT_SHAPES, HAND_SHAPES } from './hold';
 
+/**
+ * Zwei-Punkt-Kalibrierung (FR-WALL-06): Punkte normalisiert (0–1) wie
+ * Griffe — überleben Foto-Ersetzen; cm = realer Abstand zwischen A und B.
+ * Annahme: frontal fotografiert (uniformer Maßstab, keine Perspektivkorrektur).
+ */
+export interface Calibration {
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  cm: number;
+}
+
 export interface Route {
   id: string;
   name: string;
@@ -21,6 +34,15 @@ export interface Route {
   created: number;
   /** epoch ms */
   updated: number;
+  /** Maßstab (M2, FR-WALL-06) — additiv-optional, keine Migration nötig */
+  calib?: Calibration;
+  /** Referenz-Körpergröße in cm für den Reach-Check (Default 170) */
+  bodyHeight?: number;
+}
+
+/** viewBox-Größe aus der Route (Prototyp: 0 0 1000 {1000*imgAspect}). */
+export function viewBoxOf(route: Route): { w: number; h: number } {
+  return { w: 1000, h: Math.round(1000 * route.imgAspect) };
 }
 
 /** Standard-Seitenverhältnis des Raster-Schemas (Prototyp: viewBox 1000×1300). */
@@ -122,6 +144,25 @@ export function routeErrors(value: unknown): string[] {
     if (typeof r[k] !== 'number') errs.push(`${k} ungültig`);
   if (!Array.isArray(r.holds)) errs.push('holds kein Array');
   else r.holds.forEach((h, i) => errs.push(...holdErrors(h, i)));
+  if (r.calib !== undefined) errs.push(...calibErrors(r.calib));
+  if (
+    r.bodyHeight !== undefined &&
+    (typeof r.bodyHeight !== 'number' || !isFinite(r.bodyHeight) || r.bodyHeight <= 0)
+  )
+    errs.push('bodyHeight ungültig');
+  return errs;
+}
+
+function calibErrors(value: unknown): string[] {
+  if (typeof value !== 'object' || value === null) return ['calib: kein Objekt'];
+  const c = value as Record<string, unknown>;
+  const errs: string[] = [];
+  for (const k of ['ax', 'ay', 'bx', 'by'] as const) {
+    const v = c[k];
+    if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 1)
+      errs.push(`calib.${k} nicht in 0..1`);
+  }
+  if (typeof c.cm !== 'number' || !isFinite(c.cm) || c.cm <= 0) errs.push('calib.cm ungültig');
   return errs;
 }
 

@@ -3,7 +3,7 @@
 // SVG-Attributen), damit der PNG-Export korrekt rastert.
 import type { Hold } from '../model/hold';
 import type { Route } from '../model/route';
-import { betaChains, holdLabel } from '../model/route';
+import { betaChains, holdLabel, viewBoxOf } from '../model/route';
 import type { GradeColor } from '../model/palette';
 import { COLORS, LH_COLOR, RH_COLOR, mix } from '../model/palette';
 
@@ -71,10 +71,7 @@ export function blob(
   return d + 'Z';
 }
 
-/** viewBox-Größe aus der Route (Prototyp: 0 0 1000 {1000*imgAspect}). */
-export function viewBoxOf(route: Route): { w: number; h: number } {
-  return { w: 1000, h: Math.round(1000 * route.imgAspect) };
-}
+export { viewBoxOf } from '../model/route';
 
 export interface ViewOptions {
   betaOn: boolean;
