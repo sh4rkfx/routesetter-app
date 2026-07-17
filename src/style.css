@@ -114,6 +114,13 @@ input[type=range]{accent-color:var(--route);flex:1;min-width:120px}
 .role-in{flex:1;min-width:140px;background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
   border-radius:8px;padding:8px 10px;font-size:13px}
 
+/* ---- Check-Ergebnis (M2) ---- */
+#checkSheet input[type=number]{width:64px;background:var(--panel-2);border:1px solid var(--line);
+  color:var(--ink);border-radius:8px;padding:7px 9px;font-size:13px;font-weight:600}
+.ckitem{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13px;color:var(--ink)}
+.ckitem.dim{color:var(--dim)}
+.ckdot{width:10px;height:10px;border-radius:50%;flex:none}
+
 /* ---- Drawer: saved routes ---- */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:.2s;z-index:30}
 .scrim[data-open="1"]{opacity:1;pointer-events:auto}

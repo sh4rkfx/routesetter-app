@@ -74,6 +74,18 @@
     <button class="vt" id="vtCheck" data-on="0" title="Zugweiten + Reach-Check (braucht Maßstab)">Check</button>
   </div>
 
+  <!-- Check-Ergebnis (M2): liegt im DOM vor dem Griff-Sheet, damit das
+       Griff-Sheet bei gleichzeitiger Auswahl darüber erscheint -->
+  <div class="sheet" id="checkSheet">
+    <div class="row">
+      <span class="cap" id="ckTag">Check</span>
+      <span class="cap" style="margin-left:auto">Körpergröße</span>
+      <input type="number" id="ckBody" min="100" max="230" step="1" aria-label="Referenz-Körpergröße in cm">
+      <span class="cap">cm</span>
+    </div>
+    <div id="ckResults"></div>
+  </div>
+
   <!-- selected-hold sheet -->
   <div class="sheet" id="sheet">
     <div class="row">

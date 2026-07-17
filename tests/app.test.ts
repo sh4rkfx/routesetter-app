@@ -106,6 +106,27 @@ describe('App-Boot (Verdrahtung)', () => {
     expect(app.store.route.calib?.cm).toBe(150);
   });
 
+  it('Check-Toggle öffnet Ergebnis-Sheet; Körpergröße wird übernommen (M2)', () => {
+    const app = boot();
+    (document.getElementById('btnGen') as HTMLButtonElement).click();
+    const vt = document.getElementById('vtCheck') as HTMLButtonElement;
+    const sheet = document.getElementById('checkSheet') as HTMLElement;
+    vt.click();
+    expect(app.store.checkOn).toBe(true);
+    expect(sheet.dataset.open).toBe('1');
+    // ohne Maßstab: Hinweis statt Zugweiten
+    expect(sheet.textContent).toContain('Maßstab setzen');
+
+    const body = document.getElementById('ckBody') as HTMLInputElement;
+    body.value = '190';
+    body.dispatchEvent(new Event('change'));
+    expect(app.store.route.bodyHeight).toBe(190);
+
+    vt.click();
+    expect(app.store.checkOn).toBe(false);
+    expect(sheet.dataset.open).toBe('0');
+  });
+
   it('Undo stellt auch Meta-Änderungen wieder her', () => {
     const app = boot();
     const grade = document.getElementById('mGrade') as HTMLSelectElement;

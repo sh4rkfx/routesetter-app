@@ -14,6 +14,7 @@ import { buildToolbar } from '../editor/tools';
 import { seedHolds } from '../generator/seed';
 import { dbPut } from '../storage/db';
 import { initCalib, type CalibController } from './calib';
+import { initCheckSheet, type CheckController } from './check';
 import { initLibrary } from './library';
 import { initMeta, refreshMeta } from './meta';
 import { toast } from './toast';
@@ -70,6 +71,7 @@ export function boot(): App {
       checkOn: store.checkOn,
     });
     $('emptyState').classList.toggle('hidden', store.route.holds.length > 0 || !!store.route.image);
+    check.refresh();
   }
 
   // Undo/Redo (FR-EDIT-09): touch() legt den Zustand nach jeder
@@ -84,6 +86,9 @@ export function boot(): App {
     store.dirty = true;
     history.push(store.route);
     updateUndoUI();
+    // Meta-Änderungen (z. B. Grad) rendern das Overlay nicht — das
+    // Check-Sheet muss trotzdem mitziehen (M2)
+    check.refresh();
   }
 
   function updateUndoUI(): void {
@@ -270,19 +275,23 @@ export function boot(): App {
     (e.currentTarget as HTMLElement).dataset.on = store.labelsOn ? '1' : '0';
     render();
   };
-  // Check-Ansicht (M2): braucht einen gesetzten Maßstab
+  // Check-Ansicht (M2): Grad-Check läuft immer, Zugweiten brauchen Maßstab
   $('vtCheck').onclick = (e) => {
-    if (!store.checkOn && cmPerUnit(store.route) == null) {
-      toast('Erst Maßstab setzen (Button „Maßstab" in der Meta-Leiste).');
-      return;
-    }
     store.checkOn = !store.checkOn;
     (e.currentTarget as HTMLElement).dataset.on = store.checkOn ? '1' : '0';
+    if (store.checkOn) {
+      if (cmPerUnit(store.route) == null)
+        toast('Tipp: Maßstab setzen (Meta-Leiste) für Zugweiten in cm.');
+      check.open();
+    } else {
+      check.close();
+    }
     render();
   };
 
   // Kalibrier-Controller (ctx.calibTap/restore greifen erst zur Laufzeit zu)
   const calib: CalibController = initCalib(app);
+  const check: CheckController = initCheckSheet(app);
 
   // Boot
   initMeta(app);

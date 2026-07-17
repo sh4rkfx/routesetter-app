@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { reachChecks, REACH_MORPHO_FACTOR, REACH_WIDE_FACTOR } from '../src/model/check';
+import {
+  gradeExpectation,
+  gradeFindings,
+  reachChecks,
+  REACH_MORPHO_FACTOR,
+  REACH_WIDE_FACTOR,
+} from '../src/model/check';
 import { blankRoute, uid } from '../src/model/route';
 import type { Hold } from '../src/model/hold';
 import type { Route } from '../src/model/route';
@@ -70,6 +76,64 @@ describe('Reach-/Morpho-Check (M2)', () => {
     expect(html).toContain('>130 cm</text>');
     expect(html).toContain('#c9cfd8'); // ok
     expect(html).toContain('#ff556e'); // morpho
+  });
+
+  it('Grad-Konsistenz: Seed-typische Route ist unauffällig', () => {
+    const r = blankRoute(); // grade 6a
+    const exp = gradeExpectation('6a');
+    // exakt erwartungskonform: Größe, Zuglänge, Zuganzahl aus §12
+    const dy = Math.sqrt(Math.max(0, exp.move ** 2 - (1.8 * 0.148) ** 2));
+    for (let i = 0; i < exp.moves; i++) {
+      r.holds.push({
+        id: uid(),
+        kind: 'hand',
+        shape: 'incut',
+        nx: 0.5 + (i % 2 ? -1 : 1) * 0.133,
+        ny: 0.9 - i * dy,
+        size: Math.round(exp.size),
+        role: '',
+        beta: i + 1,
+        hand: i % 2 ? 'L' : 'R',
+      });
+    }
+    expect(gradeFindings(r)).toEqual([]);
+  });
+
+  it('Grad-Konsistenz: zu große Griffe nennen den passenderen Grad', () => {
+    const r = blankRoute(); // 6a, typisch 15,6
+    r.holds.push(hold(80, 100, 1), hold(80, 130, 2));
+    r.holds.forEach((h) => (h.size = 28));
+    const f = gradeFindings(r);
+    expect(f.some((m) => m.includes('Griffe im Schnitt 28') && m.includes('eher 4'))).toBe(true);
+  });
+
+  it('Grad-Konsistenz: weite Züge und fehlende Beta werden gemeldet', () => {
+    const wide = blankRoute();
+    for (let i = 0; i < 8; i++)
+      wide.holds.push({
+        id: uid(),
+        kind: 'hand',
+        shape: 'incut',
+        nx: 0.5 + (i % 2 ? -1 : 1) * 0.35,
+        ny: 0.9 - i * 0.13,
+        size: 16,
+        role: '',
+        beta: i + 1,
+        hand: i % 2 ? 'L' : 'R',
+      });
+    expect(gradeFindings(wide).some((m) => m.includes('weiter'))).toBe(true);
+
+    const noBeta = blankRoute();
+    noBeta.holds.push(hold(80, 100, null));
+    expect(gradeFindings(noBeta).some((m) => m.includes('Beta setzen'))).toBe(true);
+    expect(gradeFindings(blankRoute())).toEqual([]);
+  });
+
+  it('Grad-Konsistenz: maximal 3 Hinweise', () => {
+    const r = blankRoute();
+    r.holds.push(hold(20, 40, 1), hold(140, 200, 2));
+    r.holds.forEach((h) => (h.size = 30));
+    expect(gradeFindings(r).length).toBeLessThanOrEqual(3);
   });
 
   it('checkOn ohne Kalibrierung zeichnet nichts (kein Layer)', () => {
