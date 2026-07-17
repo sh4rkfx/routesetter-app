@@ -1,0 +1,47 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// virtual:pwa-register existiert nur im Vite-Build — für den Test mocken
+const registerSW = vi.fn();
+vi.mock('virtual:pwa-register', () => ({ registerSW }));
+
+import { setupPWA, showUpdateBar } from '../src/pwa/registerSW';
+
+beforeEach(() => {
+  document.body.innerHTML = '';
+  registerSW.mockReset();
+});
+
+describe('SW-Update-Hinweis (FR-PWA-03)', () => {
+  it('onNeedRefresh zeigt den Banner; "Neu laden" aktiviert den neuen SW', () => {
+    const updateSW = vi.fn();
+    registerSW.mockReturnValue(updateSW);
+    setupPWA();
+    expect(registerSW).toHaveBeenCalledOnce();
+    expect(document.getElementById('updateBar')).toBeNull();
+
+    const { onNeedRefresh } = registerSW.mock.calls[0]![0] as { onNeedRefresh: () => void };
+    onNeedRefresh();
+    const bar = document.getElementById('updateBar');
+    expect(bar?.textContent).toContain('Neue Version verfügbar');
+
+    (document.getElementById('updateReload') as HTMLButtonElement).click();
+    expect(updateSW).toHaveBeenCalledWith(true);
+  });
+
+  it('✕ verwirft den Banner; doppelter Aufruf erzeugt keinen zweiten', () => {
+    showUpdateBar(() => {});
+    showUpdateBar(() => {});
+    expect(document.querySelectorAll('#updateBar')).toHaveLength(1);
+    (document.querySelector('#updateBar button[title^="Später"]') as HTMLButtonElement).click();
+    expect(document.getElementById('updateBar')).toBeNull();
+  });
+
+  it('onRegisterError crasht nicht (Sandbox, NFR-06)', () => {
+    registerSW.mockReturnValue(vi.fn());
+    setupPWA();
+    const { onRegisterError } = registerSW.mock.calls[0]![0] as {
+      onRegisterError: (e: unknown) => void;
+    };
+    expect(() => onRegisterError(new Error('blocked'))).not.toThrow();
+  });
+});
