@@ -44,7 +44,7 @@ public/       manifest.webmanifest, Icons
 
 Gespeichert wird lokal auf dem Gerät (IndexedDB). Zum Teilen: **Export als PNG**.
 
-## Was v1 (M0+M1) kann
+## Was v1 (M0–M2) kann
 
 - Wandfoto aufnehmen/hochladen, automatisch komprimiert (≤1400 px, JPEG), als Overlay-Hintergrund
 - Ohne Foto: T-Nut-Raster-Schema
@@ -56,8 +56,10 @@ Gespeichert wird lokal auf dem Gerät (IndexedDB). Zum Teilen: **Export als PNG*
 - Seed-Generator (regelbasiert, offline): schlägt nach Grad/Winkel eine Griff-Leiter vor
 - Speichern / Laden / Löschen / **Duplizieren** (IndexedDB), PNG-Export (2×) mit Titelzeile,
   **JSON-Backup** (Export/Import)
+- **Zwei-Punkt-Kalibrierung** → cm-Skala im Topo und Export (Annahme: frontales Foto)
+- **Check-Ansicht**: Zugweiten in cm, Reach-/Morpho-Warnung (Referenz-Körpergröße
+  einstellbar), Grad-Konsistenz-Hinweise nach den §12-Regeln
 
 ## Roadmap
 
-Siehe SPEC §15: M2 (Kalibrierung, Grad-Check) → M3 (PWA-Politur, CSV-Export)
-→ M4 (KI-Setter online).
+Siehe SPEC §15: M3 (PWA-Politur, CSV-Export) → M4 (KI-Setter online).

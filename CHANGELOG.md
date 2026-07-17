@@ -1,5 +1,27 @@
 # Changelog
 
+## M2 — Kalibrierung & Grad-Check (2026-07-17)
+
+### Neu
+- **Zwei-Punkt-Kalibrierung** (FR-WALL-06): „Maßstab"-Button in der Meta-Leiste —
+  zwei Punkte mit bekanntem Abstand tippen, cm eingeben → echte cm-Skala.
+  Punkte sind normalisiert gespeichert (überleben Foto-Ersetzen), Änderung ist
+  undo-bar. Annahme: frontal fotografiert (keine Perspektivkorrektur).
+- **cm-Skala**: Maßstabsbalken unten links im Overlay (runde Werte ~20 % der
+  Breite), landet mit im PNG-Export.
+- **Reach-/Morpho-Check**: „Check"-Toggle zeigt Zugweiten in cm entlang der
+  Beta-Reihenfolge; Färbung relativ zur Referenz-Körpergröße (Default 170 cm):
+  weit > 65 %, Morpho-Verdacht > 75 %.
+- **Grad-Konsistenz-Check**: §12-Seed-Formeln rückwärts — Griffgröße, Zuglänge
+  und Zuganzahl vs. Grad-Erwartung, max. 3 Hinweise inkl. passenderem Grad.
+  Läuft auch ohne Maßstab (normalisierte Einheiten).
+- **Ergebnis-Sheet** am Check-Toggle: Reach-Zusammenfassung, auffällige
+  Einzelzüge, Grad-Hinweise, Körpergrößen-Eingabe.
+
+### Schema (additiv, keine Migration nötig)
+- `Route.calib { ax, ay, bx, by, cm }` und `Route.bodyHeight` — beide optional,
+  alte Routen und JSON-Backups bleiben gültig.
+
 ## M1 — Editor-Feinschliff (2026-07-16)
 
 ### Neu
