@@ -1,5 +1,21 @@
 # Changelog
 
+## M3 — PWA-Politur (2026-07-17)
+
+### Neu
+- **Update-Hinweis** (FR-PWA-03): Wartet ein neuer Service Worker, erscheint ein
+  abweisbarer Banner „Neue Version verfügbar" mit „Neu laden"; ✕ verschiebt das
+  Update auf den nächsten Start. End-to-End über den Preview-Build verifiziert.
+- **Echte App-Icons**: generiert aus dem Engine-Blob-Algorithmus (drei organische
+  Griffe + Beta-Punktlinie), `npm run icons` erzeugt 512/192 + apple-touch-icon;
+  Favicon-/Apple-Touch-Links in `index.html`.
+- **Install-Flow**: „App installieren"-Button in der Bibliothek, sobald der
+  Browser `beforeinstallprompt` liefert (Chromium); iOS weiterhin über
+  „Zum Startbildschirm hinzufügen" (README).
+- **Griffliste-CSV** (FR-EXP-02): Export über die Bibliothek — Label, Typ, Form,
+  Position (cm bei gesetztem Maßstab, sonst %), Größe, Rolle, Beta, Hand.
+  Deutsches Excel-Format (Semikolon, Dezimalkomma, BOM).
+
 ## M2 — Kalibrierung & Grad-Check (2026-07-17)
 
 ### Neu
