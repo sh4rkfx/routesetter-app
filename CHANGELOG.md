@@ -1,5 +1,22 @@
 # Changelog
 
+## M6b — App-Store-Vorbereitung (Capacitor) (2026-07-17)
+
+### Neu
+- **Capacitor-6-Shell** für iOS: Xcode-Projekt unter `ios/`,
+  `capacitor.config.ts` (appId `de.johannesvollmer.setline`),
+  `npm run native:sync` / `native:open`.
+- **Nativer Export-Pfad**: In der Shell laufen PNG/JSON/CSV über die
+  Filesystem+Share-Plugins (WKWebView kann keine Blob-Downloads); Erkennung
+  über die injizierte Runtime — der Web-Build bleibt Capacitor-frei.
+- **Shell-Guards**: kein Service Worker, kein Update-Banner, kein
+  Install-Button in der nativen App (Updates kommen über den Store).
+- **Store-Assets**: `npm run icons` erzeugt zusätzlich `resources/`
+  (1024er-Icon ohne Alpha + Splash hell/dunkel); Asset-Katalog in `ios/`
+  ist bereits generiert.
+- **Anleitung** für die verbleibenden Xcode-/App-Store-Schritte:
+  [docs/ios.md](docs/ios.md).
+
 ## M5 — Mobile Härtung (2026-07-17)
 
 Vorbereitung der Store-Portierung (Android/iOS); M4 (KI-Setter) bewusst

@@ -73,4 +73,17 @@ const out = (f) => new URL(`../public/${f}`, import.meta.url).pathname;
 await sharp(buf).resize(512, 512).png().toFile(out('icon-512.png'));
 await sharp(buf).resize(192, 192).png().toFile(out('icon-192.png'));
 await sharp(buf).resize(180, 180).flatten({ background: BG }).png().toFile(out('apple-touch-icon.png'));
-console.log('Icons geschrieben: public/icon-512.png, icon-192.png, apple-touch-icon.png');
+
+// Store-Assets (M6b) für @capacitor/assets: resources/icon.png (1024,
+// ohne Alpha — App-Store-Pflicht) + Splash 2732² (Icon zentriert).
+import { mkdirSync } from 'node:fs';
+const res = (f) => new URL(`../resources/${f}`, import.meta.url).pathname;
+mkdirSync(new URL('../resources/', import.meta.url), { recursive: true });
+await sharp(buf).resize(1024, 1024).flatten({ background: BG }).png().toFile(res('icon.png'));
+const centered = await sharp(buf).resize(1024, 1024).png().toBuffer();
+const splash = sharp({
+  create: { width: 2732, height: 2732, channels: 4, background: BG },
+}).composite([{ input: centered, gravity: 'center' }]);
+await splash.png().toFile(res('splash.png'));
+await splash.png().toFile(res('splash-dark.png'));
+console.log('Icons: public/icon-512/192, apple-touch-icon · Store: resources/icon, splash(+dark)');

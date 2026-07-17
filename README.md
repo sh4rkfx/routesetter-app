@@ -70,5 +70,6 @@ Gespeichert wird lokal auf dem Gerät (IndexedDB). Zum Teilen: **Export als PNG*
 - **M4 — KI-Setter** (online, Claude API + Proxy, opt-in; SPEC §13)
 - **M6a — Play Store**: Trusted Web Activity (Bubblewrap/PWABuilder); braucht
   feste HTTPS-Domain mit `assetlinks.json`
-- **M6b — App Store**: Capacitor-Wrapper (WKWebView); Exporte laufen bereits
-  über die Share-Abstraktion, SW wird im Nativ-Build deaktiviert
+- **M6b — App Store**: vorbereitet — Capacitor-Shell unter `ios/`, nativer
+  Share-Pfad, Assets generiert; verbleibende Xcode-/Upload-Schritte siehe
+  [docs/ios.md](docs/ios.md)
