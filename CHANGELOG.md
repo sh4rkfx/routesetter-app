@@ -1,5 +1,46 @@
 # Changelog
 
+## Wartungs-Update (2026-11-18) — Toolchain, Robustheit, UI
+
+### Toolchain & Sicherheit
+- **Node 24 LTS** (`.nvmrc`, `engines >=22.12`) statt des seit 04/2025 nicht mehr
+  gepflegten Node 18. Vite 8, Vitest 5, happy-dom 21, ESLint 10 (Flat Config mit
+  typbasierten Promise-Regeln), TypeScript 6.0, Prettier 3.10, Capacitor 8.
+- Kritische Advisories behoben: `@capacitor/ios` (Remote-Content am App-Origin),
+  `happy-dom` (VM-Escape), `vitest`/`tinypool`, `sharp`/libvips u. a.
+  Laufzeit-Abhängigkeiten: 0 Lücken. Verbleibend nur `picomatch` (ReDoS, kein
+  gepatchter Release; nur über präparierte Glob-Muster im Build ausnutzbar).
+- iOS-Projekt mit Capacitor 8 neu erzeugt (Swift Package Manager — kein CocoaPods);
+  Kamera-/Foto-Zweckbeschreibungen ergänzt (ohne sie stürzte die App beim ersten
+  Kamerazugriff ab und wäre im Review abgelehnt worden).
+- CI (GitHub Actions): Lint, Format, Typecheck, Tests, Build, Prüfung auf externe URLs.
+
+### Robustheit
+- **Sicherheitslücke geschlossen:** präparierte JSON-Importe konnten über das Foto-
+  oder Grad-Feld HTML/Script in die Bibliothek einschleusen.
+- **Entwurfs-Sicherung**: ungespeicherte Arbeit überlebt App-Abbrüche (Schema v2,
+  Migration additiv).
+- IndexedDB: Speichern konnte bei vollem Speicher ewig hängen; verlorene
+  Verbindung (iOS nach Hintergrund) wird automatisch wiederhergestellt;
+  beschädigte Datensätze blockieren die Bibliothek nicht mehr.
+- Undo-Historie kopiert das Foto nicht mehr bei jedem Schritt (~25 MB gespart).
+- Ziehen: Griffe springen nicht mehr unter den Finger, Tippen verschiebt nicht
+  mehr still, abgebrochene Gesten werden zurückgesetzt.
+- Foto: Dekodierung abseits des Hauptthreads, verständliche Meldung bei nicht
+  lesbaren Formaten (z. B. HEIC), Maßstab wird bei Fotowechsel zurückgesetzt.
+- PNG-Export: Labels in der App-Schrift statt Times, lesbare Titelzeile unter
+  dem Bild, Labels werden nicht mehr von Nachbargriffen verdeckt; sichere
+  Dateinamen.
+
+### UI
+- Handy-Layout: Wand liegt nie mehr unter den Leisten, Kopfzeile passt auf
+  375 px, alle sieben Griff-Formen erreichbar, Touch-Ziele ≥ 42 px.
+- Tastatur-Bedienung, sichtbarer Fokus, Screenreader-Zustände (aria-pressed,
+  inerte geschlossene Panels), Safe-Area für Notch/Dynamic Island.
+- Bibliothek mit Mini-Topo-Vorschau, Farbmarke und Rückgängig beim Löschen.
+- Rückgängig-Hinweise statt Bestätigungsdialoge; Modus-Hinweis im Beta-Werkzeug.
+- Eigenes Maskable-Icon für Android.
+
 ## M6b — App-Store-Vorbereitung (Capacitor) (2026-07-17)
 
 ### Neu

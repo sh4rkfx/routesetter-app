@@ -25,16 +25,18 @@ npm run check      # Lint + Format-Check + Typecheck + Tests (wie die CI)
 
 ```
 src/
-  model/      Typen (SPEC §9), Konstanten, Validierung/Migration
-  render/     Rendering-Engine (Blob/Shading/Beta, SPEC §11), PNG-Export
-  editor/     Pointer (add/move/select), Werkzeugleiste, Griff-Panel
+  model/      Typen (SPEC §9), Konstanten, Validierung/Migration, Kalibrierung, Checks
+  render/     Engine (Griffe/Beta, SPEC §11), Blob-Geometrie, Zusatzebenen, PNG-Export
+  editor/     Zeiger (add/move/select), Werkzeugleiste, Griff-Panel, Beta-Modus, Undo
   generator/  Offline-Seed-Generator (SPEC §12)
-  storage/    IndexedDB (Store "routes", keyPath "id")
-  ui/         App-Boot & Verdrahtung, Meta-Leiste, Library, Toast
-  pwa/        Service-Worker-Registrierung
+  storage/    IndexedDB (Schema v2: routes + drafts), JSON-Backup, CSV, Persistenz
+  ui/         App-Boot, Meta-Leiste, Bibliothek, Foto-Pipeline, Entwurf, Tastatur, Toast
+  pwa/        Service Worker + Update-Banner, Install-Flow
+  util/       Teilen/Download, Capacitor-Erkennung, Panels, Dateinamen
   ai/         leer — KI-Setter kommt in M4 (SPEC §13)
 tests/        Vitest + happy-dom; Fixture "Feingewicht" (SPEC Anhang B)
 public/       manifest.webmanifest, Icons
+ios/          Capacitor-8-Hülle (siehe docs/ios.md)
 ```
 
 ## Hosting & Installation (PWA)
@@ -46,7 +48,7 @@ public/       manifest.webmanifest, Icons
 
 Gespeichert wird lokal auf dem Gerät (IndexedDB). Zum Teilen: **Export als PNG**.
 
-## Was v1 (M0–M3) kann
+## Was die App kann
 
 - Wandfoto aufnehmen/hochladen, automatisch komprimiert (≤1400 px, JPEG), als Overlay-Hintergrund
 - Ohne Foto: T-Nut-Raster-Schema
@@ -66,6 +68,27 @@ Gespeichert wird lokal auf dem Gerät (IndexedDB). Zum Teilen: **Export als PNG*
   hinzufügen" (iOS), echte App-Icons (`npm run icons` regeneriert sie)
 - Mobile: Exporte öffnen das **System-Share-Sheet** (Android/iOS), gespeicherte
   Routen sind gegen Speicher-Räumung geschützt (Persistent Storage)
+
+## Bedienung per Tastatur
+
+| Taste | Wirkung |
+|---|---|
+| Tab / Enter | Griff fokussieren / auswählen |
+| Pfeiltasten (+ Umschalt) | ausgewählten Griff verschieben (fein / grob) |
+| Entf / Rücktaste | ausgewählten Griff löschen (mit Rückgängig) |
+| Esc | Panel, Kalibrierung, Beta-Modus oder Bibliothek schließen |
+| Strg/Cmd + Z, + Umschalt / Y | Rückgängig / Wiederholen |
+| Strg/Cmd + S | Speichern |
+
+## Datensicherheit
+
+- Ungespeicherte Änderungen werden laufend als **Entwurf** gesichert und nach einem
+  Absturz oder wenn das Handy die App im Hintergrund beendet hat, beim Start
+  wiederhergestellt.
+- Importierte JSON-Dateien werden strikt geprüft; beschädigte Einträge in der
+  Bibliothek erscheinen markiert und lassen sich löschen, statt die Liste zu blockieren.
+- Löschen von Griffen und Routen sowie „Seed“ über bestehende Griffe sind per
+  **Rückgängig** im Hinweis umkehrbar.
 
 ## Roadmap
 
