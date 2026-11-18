@@ -3,75 +3,17 @@
 // SVG-Attributen), damit der PNG-Export korrekt rastert.
 import type { Hold } from '../model/hold';
 import type { Route } from '../model/route';
-import { betaChains, holdLabel, viewBoxOf } from '../model/route';
+import { betaChains, viewBoxOf } from '../model/route';
 import type { GradeColor } from '../model/palette';
-import { COLORS, LH_COLOR, RH_COLOR, mix } from '../model/palette';
-import { cmPerUnit } from '../model/calib';
-import { reachChecks } from '../model/check';
+import { COLORS, LH_COLOR, RH_COLOR, mix, SHAPES } from '../model/palette';
+import { drawCalibDraft, drawChecks, drawScaleBar } from './overlays';
+import { blob, hashId } from './blob';
+import { el, INK_DARK, NS } from './svg';
 
-export const NS = 'http://www.w3.org/2000/svg';
-
-export function el(tag: string, attrs: Record<string, string | number> = {}): SVGElement {
-  const n = document.createElementNS(NS, tag) as SVGElement;
-  for (const k in attrs) n.setAttribute(k, String(attrs[k]));
-  return n;
-}
-
-/** Mulberry32-artiger PRNG — deterministisch pro Seed (Blob-Jitter). */
-export function rng(s: number): () => number {
-  s >>>= 0;
-  return () => {
-    s += 0x6d2b79f5;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Stabiler Hash der Hold-id → Blob-Seed (gleiche id ⇒ gleicher Pfad). */
-export function hashId(id: string): number {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return h;
-}
-
-/**
- * Organischer "Blob": geschlossener Catmull-Rom-Pfad mit seed-basiertem
- * Radius-Jitter (SPEC §11).
- */
-export function blob(
-  cx: number,
-  cy: number,
-  r: number,
-  seed: number,
-  sxr = 1,
-  syr = 1,
-  pts = 11,
-  jit = 0.2,
-): string {
-  const rnd = rng(seed);
-  const P: [number, number][] = [];
-  for (let i = 0; i < pts; i++) {
-    const a = (i / pts) * Math.PI * 2,
-      rr = r * (1 - jit + rnd() * jit * 2);
-    P.push([cx + Math.cos(a) * rr * sxr, cy + Math.sin(a) * rr * syr]);
-  }
-  const first = P[0]!;
-  let d = `M${first[0].toFixed(1)},${first[1].toFixed(1)}`;
-  for (let i = 0; i < pts; i++) {
-    const p0 = P[(i - 1 + pts) % pts]!,
-      p1 = P[i]!,
-      p2 = P[(i + 1) % pts]!,
-      p3 = P[(i + 2) % pts]!;
-    const c1x = p1[0] + (p2[0] - p0[0]) / 6,
-      c1y = p1[1] + (p2[1] - p0[1]) / 6,
-      c2x = p2[0] - (p3[0] - p1[0]) / 6,
-      c2y = p2[1] - (p3[1] - p1[1]) / 6;
-    d += `C${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
-  }
-  return d + 'Z';
-}
+// Re-Exports für bestehende Importe (Export, Tests)
+export { el, NS };
+export { blob, hashId, rng } from './blob';
+export { CHECK_COLORS, pickScaleCm } from './overlays';
 
 export { viewBoxOf } from '../model/route';
 
@@ -114,23 +56,37 @@ function shapeScale(h: Hold): { sxr: number; syr: number; pts: number; jit: numb
   return { sxr, syr, pts: edgy ? 8 : 11, jit: edgy ? 0.1 : 0.2 };
 }
 
+function shapeName(h: Hold): string {
+  return SHAPES[h.kind].find(([id]) => id === h.shape)?.[1] ?? h.shape;
+}
+
+/**
+ * Zeichnet einen Griff. Label und Beta-Nummer gehen in `marks` — eine
+ * eigene oberste Ebene: in der Griff-Gruppe wurden sie von später
+ * gezeichneten Nachbargriffen überdeckt (z. B. H1 unter H4 im Feingewicht).
+ */
 function makeHold(
-  route: Route,
   h: Hold,
+  label: string,
   i: number,
   C: GradeColor,
   vb: { w: number; h: number },
   view: ViewOptions,
+  marks: SVGElement,
 ): SVGElement {
   const cx = h.nx * vb.w,
     cy = h.ny * vb.h,
     r = h.size * (vb.w / 240);
   const foot = h.kind === 'foot';
+  const betaInfo =
+    h.beta != null ? `, Zug ${h.beta}${h.hand ? (h.hand === 'L' ? ' links' : ' rechts') : ''}` : '';
   const g = el('g', {
     class: 'hold-hit',
     'data-id': h.id,
     'data-sel': h.id === view.selId ? '1' : '0',
     tabindex: 0,
+    role: 'button',
+    'aria-label': `${label}: ${foot ? 'Tritt' : 'Griff'} ${shapeName(h)}${betaInfo}`,
   });
   // Auswahl-Halo + weicher Schlagschatten
   g.appendChild(
@@ -213,13 +169,13 @@ function makeHold(
       'font-size': 22,
       'font-weight': 800,
       fill: foot ? '#c9cfd8' : '#fff',
-      stroke: '#0e1114',
+      stroke: INK_DARK,
       'stroke-width': 4,
       'paint-order': 'stroke',
       'font-family': 'inherit',
     });
-    t.textContent = holdLabel(route, h);
-    g.appendChild(t);
+    t.textContent = label;
+    marks.appendChild(t);
   }
   // Reihenfolge-Badge (Hand-farbig)
   if (h.beta != null) {
@@ -244,7 +200,7 @@ function makeHold(
     });
     bt.textContent = String(h.beta);
     b.appendChild(bt);
-    g.appendChild(b);
+    marks.appendChild(b);
   }
   return g;
 }
@@ -322,198 +278,15 @@ export function renderOverlay(svg: SVGSVGElement, route: Route, view: ViewOption
   const bg = el('g', { opacity: view.betaOn ? 1 : 0, style: 'transition:opacity .25s' });
   svg.appendChild(bg);
   drawBeta(bg, route, vb);
-  route.holds.forEach((h, i) => svg.appendChild(makeHold(route, h, i, C, vb, view)));
+  // Labels einmal vorberechnen (holdLabel je Griff wäre O(n²))
+  const counts = { hand: 0, foot: 0 };
+  const labels = route.holds.map((h) => (h.kind === 'hand' ? 'H' : 'F') + ++counts[h.kind]);
+  // Oberste Ebene für Labels/Beta-Nummern; fängt keine Taps ab
+  const marks = el('g', { class: 'marks', 'pointer-events': 'none' });
+  route.holds.forEach((h, i) => svg.appendChild(makeHold(h, labels[i]!, i, C, vb, view, marks)));
+  svg.appendChild(marks);
   if (view.checkOn && !view.calibMode) drawChecks(svg, route, vb);
   // cm-Skala (M2, FR-WALL-06); im Kalibrier-Modus stattdessen die Punkte
   if (view.calibMode) drawCalibDraft(svg, view.calibDraft ?? [], vb);
   else if (route.calib) drawScaleBar(svg, route, vb);
-}
-
-/** Farben je Reach-Level — konkret, Export-sicher. */
-export const CHECK_COLORS = { ok: '#c9cfd8', wide: '#f2c023', morpho: '#ff556e' } as const;
-
-function drawChecks(svg: SVGSVGElement, route: Route, vb: { w: number; h: number }): void {
-  const checks = reachChecks(route);
-  if (!checks) return;
-  const g = el('g', { class: 'checks' });
-  for (const c of checks) {
-    const x1 = c.from.nx * vb.w,
-      y1 = c.from.ny * vb.h,
-      x2 = c.to.nx * vb.w,
-      y2 = c.to.ny * vb.h;
-    const col = CHECK_COLORS[c.level];
-    g.appendChild(
-      el('line', {
-        x1,
-        y1,
-        x2,
-        y2,
-        stroke: col,
-        'stroke-width': c.level === 'ok' ? 2 : 3,
-        'stroke-dasharray': '4 7',
-        opacity: c.level === 'ok' ? 0.35 : 0.7,
-      }),
-    );
-    const t = el('text', {
-      x: (x1 + x2) / 2,
-      y: (y1 + y2) / 2 - 8,
-      'font-size': 19,
-      'font-weight': 800,
-      fill: col,
-      stroke: INK_DARK,
-      'stroke-width': 4,
-      'paint-order': 'stroke',
-      'text-anchor': 'middle',
-      'font-family': 'inherit',
-    });
-    t.textContent = `${Math.round(c.cm)} cm`;
-    g.appendChild(t);
-  }
-  svg.appendChild(g);
-}
-
-/** "Schöne" Balkenlänge: rund, nahe 20 % der Board-Breite. */
-export function pickScaleCm(k: number, vbWidth: number): number {
-  const target = vbWidth * 0.2 * k;
-  const nice = [5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500];
-  let best = nice[0]!;
-  for (const n of nice) if (Math.abs(n - target) < Math.abs(best - target)) best = n;
-  return best;
-}
-
-// Alle Farben konkret (Export-sicher, SPEC §11): weiß mit dunkler Kontur.
-const INK_DARK = '#0e1114';
-
-function drawScaleBar(svg: SVGSVGElement, route: Route, vb: { w: number; h: number }): void {
-  const k = cmPerUnit(route);
-  if (k == null) return;
-  const cm = pickScaleCm(k, vb.w);
-  const len = cm / k;
-  const x = 25,
-    y = vb.h - 25;
-  const g = el('g', { class: 'scalebar' });
-  g.appendChild(
-    el('rect', {
-      x: x - 8,
-      y: y - 34,
-      width: len + 16,
-      height: 44,
-      rx: 8,
-      fill: INK_DARK,
-      'fill-opacity': 0.55,
-    }),
-  );
-  g.appendChild(
-    el('line', {
-      x1: x,
-      y1: y,
-      x2: x + len,
-      y2: y,
-      stroke: '#fff',
-      'stroke-width': 3,
-      'stroke-linecap': 'round',
-    }),
-  );
-  g.appendChild(
-    el('line', {
-      x1: x,
-      y1: y - 7,
-      x2: x,
-      y2: y + 7,
-      stroke: '#fff',
-      'stroke-width': 3,
-      'stroke-linecap': 'round',
-    }),
-  );
-  g.appendChild(
-    el('line', {
-      x1: x + len,
-      y1: y - 7,
-      x2: x + len,
-      y2: y + 7,
-      stroke: '#fff',
-      'stroke-width': 3,
-      'stroke-linecap': 'round',
-    }),
-  );
-  const t = el('text', {
-    x: x + len / 2,
-    y: y - 12,
-    'font-size': 20,
-    'font-weight': 800,
-    fill: '#fff',
-    stroke: INK_DARK,
-    'stroke-width': 4,
-    'paint-order': 'stroke',
-    'text-anchor': 'middle',
-    'font-family': 'inherit',
-  });
-  t.textContent = `${cm} cm`;
-  g.appendChild(t);
-  svg.appendChild(g);
-}
-
-function drawCalibDraft(
-  svg: SVGSVGElement,
-  pts: { nx: number; ny: number }[],
-  vb: { w: number; h: number },
-): void {
-  const g = el('g', { class: 'calibdraft' });
-  const P = pts.map((p) => [p.nx * vb.w, p.ny * vb.h] as const);
-  if (P.length === 2) {
-    const [a, b] = [P[0]!, P[1]!];
-    g.appendChild(
-      el('line', {
-        x1: a[0],
-        y1: a[1],
-        x2: b[0],
-        y2: b[1],
-        stroke: '#fff',
-        'stroke-width': 2.5,
-        'stroke-dasharray': '6 6',
-        'stroke-opacity': 0.9,
-      }),
-    );
-  }
-  P.forEach(([x, y], i) => {
-    g.appendChild(
-      el('circle', { cx: x, cy: y, r: 14, fill: 'none', stroke: '#fff', 'stroke-width': 2.5 }),
-    );
-    g.appendChild(
-      el('line', {
-        x1: x - 20,
-        y1: y,
-        x2: x + 20,
-        y2: y,
-        stroke: '#fff',
-        'stroke-width': 1.5,
-        'stroke-opacity': 0.8,
-      }),
-    );
-    g.appendChild(
-      el('line', {
-        x1: x,
-        y1: y - 20,
-        x2: x,
-        y2: y + 20,
-        stroke: '#fff',
-        'stroke-width': 1.5,
-        'stroke-opacity': 0.8,
-      }),
-    );
-    const t = el('text', {
-      x: x + 18,
-      y: y - 14,
-      'font-size': 20,
-      'font-weight': 800,
-      fill: '#fff',
-      stroke: INK_DARK,
-      'stroke-width': 4,
-      'paint-order': 'stroke',
-      'font-family': 'inherit',
-    });
-    t.textContent = i === 0 ? 'A' : 'B';
-    g.appendChild(t);
-  });
-  svg.appendChild(g);
 }

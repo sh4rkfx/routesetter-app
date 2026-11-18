@@ -7,6 +7,7 @@ import { SHAPES } from '../model/palette';
 import type { Route } from '../model/route';
 import { holdLabel, viewBoxOf } from '../model/route';
 import { shareOrDownload, type ExportOutcome } from '../util/download';
+import { safeFileStem } from '../util/filename';
 
 const SEP = ';';
 
@@ -62,7 +63,7 @@ export function holdsToCSV(route: Route): string {
 }
 
 export function csvFilename(route: Route): string {
-  return (route.name || 'route').replace(/\s+/g, '_') + '_' + route.grade + '_griffe.csv';
+  return safeFileStem(route.name, route.grade) + '_griffe.csv';
 }
 
 /** Teilen/Download wie bei PNG/JSON (M5). */

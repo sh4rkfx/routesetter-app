@@ -4,13 +4,14 @@
 import type { Route } from '../model/route';
 import { migrate } from '../model/route';
 import { shareOrDownload, type ExportOutcome } from '../util/download';
+import { safeFileStem } from '../util/filename';
 
 export function routeToJSON(route: Route): string {
   return JSON.stringify(route, null, 2);
 }
 
 export function backupFilename(route: Route): string {
-  return (route.name || 'route').replace(/\s+/g, '_') + '_' + route.grade + '.json';
+  return safeFileStem(route.name, route.grade) + '.json';
 }
 
 /** Wirft bei ungültigem JSON oder Schema-Verstoß (Meldung für den Toast). */

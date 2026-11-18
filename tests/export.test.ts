@@ -18,6 +18,21 @@ describe('serializeOverlay', () => {
     expect(out).toContain('radialGradient');
   });
 
+  it('setzt die Schrift explizit — sonst rastert der Export Labels in Times', () => {
+    const out = serializeOverlay(renderedSvg());
+    expect(out).toMatch(/<svg[^>]*font-family="[^"]*sans-serif"/);
+  });
+
+  it('Labels/Beta-Nummern liegen in einer obersten, tap-durchlässigen Ebene', () => {
+    const svg = renderedSvg();
+    const marks = svg.querySelector('g.marks');
+    expect(marks).not.toBeNull();
+    expect(marks!.getAttribute('pointer-events')).toBe('none');
+    expect(svg.lastElementChild).toBe(marks); // nach allen Griffen gezeichnet
+    expect(marks!.textContent).toContain('H1');
+    expect(svg.querySelector('.hold-hit text')).toBeNull();
+  });
+
   it('verändert das Original-SVG nicht (Halos bleiben im Editor)', () => {
     const svg = renderedSvg();
     serializeOverlay(svg);
@@ -34,6 +49,14 @@ describe('exportFilename', () => {
     r.name = '';
     expect(exportFilename(r)).toBe('route_6a.png');
   });
+
+  it('entfernt Zeichen, die auf Dateisystemen scheitern', () => {
+    const r = feingewicht();
+    r.name = 'Riss/Kante: "Crux"?';
+    expect(exportFilename(r)).toBe('Riss_Kante_Crux_6a.png');
+    r.grade = '6b+';
+    expect(exportFilename(r)).toBe('Riss_Kante_Crux_6b+.png');
+  });
 });
 
 describe('exportPNG (FR-EXP-01)', () => {
@@ -46,9 +69,15 @@ describe('exportPNG (FR-EXP-01)', () => {
     const ctx = {
       fillStyle: '',
       font: '',
+      textAlign: '',
+      textBaseline: '',
       fillRect: (...a: number[]) => calls.push('fillRect:' + a.join(',')),
       drawImage: () => calls.push('drawImage'),
       fillText: (t: string) => calls.push('fillText:' + t),
+      measureText: (t: string) => ({ width: t.length * 10 }),
+      beginPath: () => {},
+      arc: () => {},
+      fill: () => {},
     };
     HTMLCanvasElement.prototype.getContext = (() =>
       ctx as unknown as CanvasRenderingContext2D) as unknown as typeof HTMLCanvasElement.prototype.getContext;
@@ -77,10 +106,12 @@ describe('exportPNG (FR-EXP-01)', () => {
     const blob = await exportPNG(feingewicht(), renderedSvg());
     expect(blob).toBeInstanceOf(Blob);
     expect(blob.type).toBe('image/png');
-    // 1000×1300 viewBox bei Scale 2 ⇒ 2000×2600, Titelbalken bei ch−46
-    expect(calls[0]).toBe('fillRect:0,0,2000,2600');
-    expect(calls).toContain('fillRect:0,2554,2000,46');
-    expect(calls).toContain('fillText:Feingewicht  ·  Font 6a  ·  statisch');
+    // 1000×1300 viewBox bei Scale 2 ⇒ 2000×2600 Bild + 128 px Titelzeile darunter
+    expect(calls[0]).toBe('fillRect:0,0,2000,2728');
+    expect(calls).toContain('fillRect:0,2600,2000,128');
+    expect(calls).toContain('fillText:Feingewicht');
+    expect(calls).toContain('fillText:Font 6a  ·  statisch  ·  0°');
+    expect(calls).toContain('fillText:Setline');
   });
 
   it('zeichnet das Foto als Hintergrund, wenn vorhanden', async () => {
