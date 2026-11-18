@@ -4,37 +4,51 @@
   "private": true,
   "description": "Offline-Routensetzer: Wandfoto überlagern, Griffe setzen, Beta planen, als Bild teilen.",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "icons": "node tools/make-icons.mjs",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run test",
+    "icons": "node tools/make-icons.mjs && capacitor-assets generate --ios",
     "native:sync": "npm run build && cap sync ios",
     "native:open": "cap open ios",
-    "lint": "eslint src tests",
-    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" index.html"
+    "lint": "eslint src tests tools",
+    "format": "prettier --write \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"tools/**/*.mjs\" index.html",
+    "format:check": "prettier --check \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"tools/**/*.mjs\" index.html"
+  },
+  "overrides": {
+    "brace-expansion@^2": "^2.1.8",
+    "workbox-build": {
+      "glob": "^14.0.6"
+    }
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.2.1",
-    "@capacitor/ios": "^6.2.1",
-    "@types/node": "^26.1.1",
-    "@typescript-eslint/eslint-plugin": "^7.18.0",
-    "@typescript-eslint/parser": "^7.18.0",
-    "eslint": "^8.57.0",
-    "fake-indexeddb": "^6.0.0",
-    "happy-dom": "^15.11.7",
-    "prettier": "^3.3.3",
-    "sharp": "^0.34.5",
-    "typescript": "^5.6.3",
-    "vite": "^5.4.11",
-    "vite-plugin-pwa": "^0.20.5",
-    "vitest": "^2.1.8"
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.6.2",
+    "@capacitor/ios": "^8.6.2",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "eslint": "^10.15.0",
+    "fake-indexeddb": "^6.2.8",
+    "globals": "^17.14.0",
+    "happy-dom": "^21.0.4",
+    "prettier": "^3.10.1",
+    "sharp": "^0.35.5",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0",
+    "vite": "^8.3.8",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.0"
   },
   "dependencies": {
-    "@capacitor/core": "^6.2.1",
-    "@capacitor/filesystem": "^6.0.4",
-    "@capacitor/share": "^6.0.4"
+    "@capacitor/core": "^8.6.2",
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/share": "^8.0.3"
   }
 }

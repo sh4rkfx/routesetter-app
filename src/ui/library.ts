@@ -61,7 +61,7 @@ export function initLibrary(app: App): void {
       try {
         await dbPut(duplicateRoute(r));
         toast('Route dupliziert ✓');
-        open();
+        void open();
       } catch {
         toast('Duplizieren nicht möglich (Speicher blockiert).');
       }
@@ -70,7 +70,7 @@ export function initLibrary(app: App): void {
       e.stopPropagation();
       if (confirm('Route löschen?')) {
         await dbDelete(r.id);
-        open();
+        void open();
       }
     };
     return d;

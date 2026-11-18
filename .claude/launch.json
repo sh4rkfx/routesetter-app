@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "setline-dev",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "source ~/.nvm/nvm.sh >/dev/null && nvm use >/dev/null && exec npx vite --port 5173 --strictPort"],
       "port": 5173
     }
   ]

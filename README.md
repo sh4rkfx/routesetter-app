@@ -8,7 +8,8 @@ liegt als Referenz in [prototype/](prototype/).
 
 ## Entwicklung
 
-Voraussetzung: Node ≥ 18.
+Voraussetzung: **Node 24 LTS** (mind. 22.12). Mit nvm: `nvm install` liest die
+Version aus `.nvmrc`, danach im Projektordner `nvm use`.
 
 ```bash
 npm install
@@ -16,7 +17,8 @@ npm run dev        # Dev-Server (http://localhost:5173)
 npm run test       # Vitest (Engine-Snapshot, Seed, Storage, Modell, Export)
 npm run build      # Typecheck + statischer Build nach dist/ (inkl. Service Worker)
 npm run preview    # Production-Build lokal serven (http://localhost:4173)
-npm run lint       # ESLint
+npm run lint       # ESLint (inkl. typbasierter Promise-Regeln)
+npm run check      # Lint + Format-Check + Typecheck + Tests (wie die CI)
 ```
 
 ## Projektstruktur (SPEC §14.2)
