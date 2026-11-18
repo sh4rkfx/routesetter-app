@@ -58,7 +58,7 @@
   <div class="toolbar" id="toolbar"></div>
 
   <!-- Kalibrier-Leiste (M2, FR-WALL-06) -->
-  <div class="calibbar" id="calibBar">
+  <div class="calibbar" id="calibBar" role="region" aria-label="Maßstab setzen" inert>
     <span class="cap">Maßstab</span>
     <span id="calibHint">Tippe Punkt A</span>
     <input type="number" id="calibCm" min="1" max="2000" step="1" value="100" aria-label="Abstand in cm">
@@ -78,7 +78,7 @@
 
   <!-- Check-Ergebnis (M2): liegt im DOM vor dem Griff-Sheet, damit das
        Griff-Sheet bei gleichzeitiger Auswahl darüber erscheint -->
-  <div class="sheet" id="checkSheet">
+  <div class="sheet" id="checkSheet" role="region" aria-label="Check-Ergebnis" inert>
     <div class="row">
       <span class="cap" id="ckTag">Check</span>
       <span class="cap" style="margin-left:auto">Körpergröße</span>
@@ -89,13 +89,14 @@
   </div>
 
   <!-- selected-hold sheet -->
-  <div class="sheet" id="sheet">
+  <div class="sheet" id="sheet" role="region" aria-label="Griff bearbeiten" inert>
     <div class="row">
       <span class="cap" id="shTag">Griff</span>
       <div class="seg" id="segKind">
         <button data-kind="hand">Griff</button><button data-kind="foot">Tritt</button>
       </div>
       <button class="danger" id="shDelete">Löschen</button>
+      <button class="sheet-close" id="shClose" title="Schließen (Esc)" aria-label="Griff-Panel schließen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
     </div>
     <div class="row" id="shapeRow"></div>
     <div class="row">
@@ -116,7 +117,7 @@
 
 <!-- library drawer -->
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer">
+<aside class="drawer" id="drawer" aria-label="Meine Routen" inert>
   <h3><svg class="i" viewBox="0 0 24 24" style="stroke:var(--route)"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Meine Routen
     <button class="hbtn icon" id="btnNew" style="margin-left:auto" title="Neue Route">＋</button></h3>
   <div class="rlist" id="rlist"></div>
@@ -132,7 +133,7 @@
   </div>
 </aside>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module" src="/src/main.ts"></script>
 </body>

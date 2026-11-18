@@ -1,6 +1,8 @@
 // Meta-Leiste: Grad/Stil/Winkel/Name, Farb-Swatches (FR-EDIT-07) und
 // Foto-Upload mit Kompression ≤1400 px, JPEG ~0.82 (FR-WALL-01/02).
 import { COLORS, GRADES } from '../model/palette';
+import { compressPhoto, PhotoError } from './photo';
+import { toast } from './toast';
 import type { App } from './app';
 
 function must<T extends HTMLElement>(id: string): T {
@@ -63,40 +65,49 @@ export function initMeta(app: App): void {
   initPhoto(app);
 }
 
-const MAX_EDGE = 1400;
-const JPEG_QUALITY = 0.82;
+/** Neues/entferntes Foto ⇒ alter Maßstab bezieht sich aufs alte Bild. */
+function resetCalibForNewPhoto(app: App): boolean {
+  if (!app.store.route.calib) return false;
+  delete app.store.route.calib;
+  toast('Maßstab zurückgesetzt — er gehörte zum alten Foto. Bitte neu messen.');
+  return true;
+}
 
 function initPhoto(app: App): void {
   const file = must<HTMLInputElement>('filePhoto');
-  must<HTMLButtonElement>('btnPhoto').onclick = () => file.click();
-  file.onchange = () => {
+  const btn = must<HTMLButtonElement>('btnPhoto');
+  let busy = false;
+  btn.onclick = () => file.click();
+  file.onchange = async () => {
     const f = file.files?.[0];
-    if (!f) return;
-    const rd = new FileReader();
-    rd.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const sc = Math.min(1, MAX_EDGE / Math.max(img.width, img.height));
-        const cw = Math.round(img.width * sc),
-          ch = Math.round(img.height * sc);
-        const cv = document.createElement('canvas');
-        cv.width = cw;
-        cv.height = ch;
-        cv.getContext('2d')?.drawImage(img, 0, 0, cw, ch);
-        app.store.route.image = cv.toDataURL('image/jpeg', JPEG_QUALITY);
-        app.store.route.imgAspect = ch / cw;
-        app.applyPhoto();
-        app.touch();
-        app.render();
-      };
-      img.src = rd.result as string;
-    };
-    rd.readAsDataURL(f);
     file.value = '';
+    if (!f || busy) return;
+    busy = true;
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+    toast('Foto wird verarbeitet…');
+    try {
+      const { dataUrl, aspect } = await compressPhoto(f);
+      app.store.route.image = dataUrl;
+      app.store.route.imgAspect = aspect;
+      const calibReset = resetCalibForNewPhoto(app);
+      app.applyPhoto();
+      app.touch();
+      app.render();
+      if (!calibReset) toast('Foto übernommen ✓');
+    } catch (err) {
+      toast(err instanceof PhotoError ? err.message : 'Foto konnte nicht geladen werden.');
+    } finally {
+      busy = false;
+      btn.disabled = false;
+      btn.removeAttribute('aria-busy');
+    }
   };
   // Foto entfernen ohne Griffverlust — Positionen sind normalisiert (FR-WALL-05)
   must<HTMLButtonElement>('btnClearPhoto').onclick = () => {
+    if (!app.store.route.image) return;
     app.store.route.image = null;
+    resetCalibForNewPhoto(app);
     app.applyPhoto();
     app.touch();
     app.render();

@@ -2,23 +2,25 @@
 // Generator und Storage zusammen. Einziger Ort mit App-weitem Zustand.
 import { cmPerUnit } from '../model/calib';
 import type { Route } from '../model/route';
-import { blankRoute, renumberBeta } from '../model/route';
-import { DEFAULT_ASPECT } from '../model/route';
+import { blankRoute, cloneRoute, DEFAULT_ASPECT, renumberBeta } from '../model/route';
 import { renderOverlay } from '../render/engine';
 import { downloadPNG } from '../render/export';
 import type { EditorContext, Tool } from '../editor/context';
 import { History } from '../editor/history';
-import { attachPointer } from '../editor/pointer';
+import { attachPointer, highlightSel } from '../editor/pointer';
 import { initSheet, type SheetController } from '../editor/sheet';
 import { buildToolbar } from '../editor/tools';
 import { seedHolds } from '../generator/seed';
-import { dbPut } from '../storage/db';
+import { dbPut, storageErrorMessage } from '../storage/db';
 import { ensurePersistentStorage } from '../storage/persist';
 import { initCalib, type CalibController } from './calib';
 import { initCheckSheet, type CheckController } from './check';
+import { initDraft } from './draft';
+import { attachKeyboard } from './keyboard';
 import { initLibrary } from './library';
 import { initMeta, refreshMeta } from './meta';
 import { toast } from './toast';
+import { isOpen, setDrawerOpen } from '../util/panels';
 
 export interface AppStore {
   route: Route;
@@ -40,7 +42,10 @@ export interface App {
   touch(): void;
   render(): void;
   applyPhoto(): void;
+  /** Route in den Editor laden (nicht dirty, Historie & Entwurf zurückgesetzt). */
   loadRoute(r: Route): void;
+  /** Ungespeichert markieren, ohne Undo-Schritt (Import, Entwurf). */
+  markDirty(): void;
 }
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -78,15 +83,15 @@ export function boot(): App {
   // Undo/Redo (FR-EDIT-09): touch() legt den Zustand nach jeder
   // abgeschlossenen Änderung ab (Drag/Slider erzeugen genau einen Schritt,
   // weil touch erst am Ende der Geste kommt).
-  // Wichtig: structuredClone als Arrow wrappen — als unbound Referenz wirft
-  // es bei Aufruf über this.clone() "Illegal invocation".
-  const history = new History<Route>((r) => structuredClone(r));
+  // cloneRoute teilt den Foto-String statt ihn je Schritt zu kopieren.
+  const history = new History<Route>(cloneRoute);
 
   function touch(): void {
     store.route.updated = Date.now();
     store.dirty = true;
     history.push(store.route);
     updateUndoUI();
+    draft.changed();
     // Meta-Änderungen (z. B. Grad) rendern das Overlay nicht — das
     // Check-Sheet muss trotzdem mitziehen (M2)
     check.refresh();
@@ -192,6 +197,7 @@ export function boot(): App {
     render,
     openSheet: (h) => sheet.open(h),
     closeSheet: () => sheet.close(),
+    undoToast: (msg) => toast(msg, { label: 'Rückgängig', run: undo }),
   };
   const sheet: SheetController = initSheet(ctx);
 
@@ -215,14 +221,22 @@ export function boot(): App {
       store.dirty = false;
       history.reset(r);
       updateUndoUI();
+      draft.discard();
+    },
+    markDirty(): void {
+      store.dirty = true;
+      draft.changed();
     },
   };
+  const draft = initDraft(app);
 
   // Kopfzeile: Seed / Export / Speichern
+  // Seed ersetzt vorhandene Griffe ohne Bestätigungsdialog — dank Undo
+  // ist "Rückgängig" im Toast der schnellere und sicherere Weg.
   $('btnGen').onclick = () => {
     const r = store.route;
-    if (r.holds.length && !confirm('Vorhandene Griffe ersetzen und neue Route vorschlagen?'))
-      return;
+    const replaced = r.holds.length > 0;
+    sheet.close();
     const { holds, moves } = seedHolds(r.grade, +r.angle);
     r.holds = holds;
     store.betaCounter = renumberBeta(r);
@@ -230,7 +244,9 @@ export function boot(): App {
     $('vtBeta').dataset.on = '1';
     touch();
     render();
-    toast(`Route vorgeschlagen · ${moves + 1} Züge für Font ${r.grade}. Jetzt anpassen.`);
+    const msg = `Route vorgeschlagen · ${moves + 1} Züge für Font ${r.grade}`;
+    if (replaced) toast(msg, { label: 'Rückgängig', run: undo });
+    else toast(msg + '. Jetzt anpassen.');
   };
   $('btnExport').onclick = () => {
     downloadPNG(store.route, svg)
@@ -241,35 +257,27 @@ export function boot(): App {
       })
       .catch(() => toast('Export fehlgeschlagen'));
   };
-  $('btnSave').onclick = async () => {
+  let saving = false;
+  async function save(): Promise<void> {
+    if (saving) return; // Doppeltipp/Strg+S-Wiederholung
+    saving = true;
     try {
-      await dbPut(structuredClone(store.route));
+      await dbPut(cloneRoute(store.route));
       store.dirty = false;
+      draft.discard();
       toast('Gespeichert ✓');
       void ensurePersistentStorage();
-    } catch {
-      toast('Speichern nicht möglich (Sandbox?). Als Bild exportieren.');
+    } catch (err) {
+      toast(storageErrorMessage(err));
+    } finally {
+      saving = false;
     }
-  };
+  }
+  $('btnSave').onclick = () => void save();
 
-  // Undo/Redo: Buttons + Tastatur (Strg/Cmd+Z, +Umschalt bzw. Strg+Y)
+  // Undo/Redo-Buttons; Tastatur siehe attachKeyboard unten
   $('vtUndo').onclick = undo;
   $('vtRedo').onclick = redo;
-  window.addEventListener('keydown', (e) => {
-    const t = e.target as HTMLElement;
-    // Text-Eingaben behalten ihr natives Undo
-    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable) return;
-    if (!(e.ctrlKey || e.metaKey)) return;
-    const k = e.key.toLowerCase();
-    if (k === 'z') {
-      e.preventDefault();
-      if (e.shiftKey) redo();
-      else undo();
-    } else if (k === 'y') {
-      e.preventDefault();
-      redo();
-    }
-  });
 
   // View-Toggles
   $('vtBeta').onclick = (e) => {
@@ -300,6 +308,43 @@ export function boot(): App {
   const calib: CalibController = initCalib(app);
   const check: CheckController = initCheckSheet(app);
 
+  // Tastatur (NFR-04): Pfeile verschieben, Entf löscht, Esc schließt
+  let nudgeTimer: number | undefined;
+  attachKeyboard({
+    undo,
+    redo,
+    save: () => void save(),
+    select(id) {
+      const h = store.route.holds.find((x) => x.id === id);
+      if (!h) return;
+      store.selId = h.id;
+      sheet.open(h);
+      highlightSel(svg, store.selId);
+    },
+    nudge(dx, dy) {
+      const h = store.route.holds.find((x) => x.id === store.selId);
+      if (!h || !sheet.isOpen()) return false;
+      h.nx = Math.min(1, Math.max(0, h.nx + dx));
+      h.ny = Math.min(1, Math.max(0, h.ny + dy));
+      render();
+      // Fokus bleibt auf dem verschobenen Griff (render ersetzt die Knoten)
+      svg.querySelector<SVGElement>(`.hold-hit[data-id="${CSS.escape(h.id)}"]`)?.focus();
+      // Serie von Pfeiltasten = ein Undo-Schritt
+      clearTimeout(nudgeTimer);
+      nudgeTimer = window.setTimeout(touch, 400);
+      return true;
+    },
+    deleteSelected: () => sheet.isOpen() && sheet.deleteSelected(),
+    escape() {
+      if (store.calibMode) calib.cancel();
+      else if (isOpen($('drawer'))) setDrawerOpen(false, $('btnLibrary'));
+      else if (sheet.isOpen()) sheet.close();
+      else if (store.checkOn) $('vtCheck').click();
+      else return false;
+      return true;
+    },
+  });
+
   // Boot
   initMeta(app);
   refreshMeta(app);
@@ -310,6 +355,7 @@ export function boot(): App {
   render();
   history.reset(store.route);
   updateUndoUI();
+  void draft.restore();
   window.addEventListener('resize', sizeBoard);
   // Ungespeicherte Änderungen schützen (FR-DATA-03)
   window.addEventListener('beforeunload', (e) => {

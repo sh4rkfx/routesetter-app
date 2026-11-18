@@ -5,7 +5,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { boot } from '../src/ui/app';
+import { closeDB, dbPut, draftGet, draftPut } from '../src/storage/db';
+import { feingewicht } from './fixtures/feingewicht';
 
 function loadMarkup(): void {
   const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
@@ -16,8 +19,24 @@ function loadMarkup(): void {
   document.body.innerHTML = body;
 }
 
+/** Frische DB + Markup: Entwürfe dürfen nicht zwischen Tests durchsickern. */
+function fresh(): void {
+  closeDB();
+  globalThis.indexedDB = new IDBFactory();
+  loadMarkup();
+}
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const key = (k: string, o: KeyboardEventInit = {}) =>
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...o }));
+const tick = () => new Promise((r) => setTimeout(r, 0));
+/** Wartet, bis IndexedDB-Transaktionen (fake-indexeddb: Macrotasks) durch sind. */
+async function settle(n = 20): Promise<void> {
+  for (let i = 0; i < n; i++) await tick();
+}
+
 describe('App-Boot (Verdrahtung)', () => {
-  beforeEach(loadMarkup);
+  beforeEach(fresh);
 
   it('boot() wirft nicht und rendert den Leerzustand', () => {
     const app = boot();
@@ -64,14 +83,14 @@ describe('App-Boot (Verdrahtung)', () => {
     const before = app.store.route.holds.filter((h) => h.beta != null).length;
     document
       .querySelector(`.hold-hit[data-id="${target.id}"]`)!
-      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true }));
     expect(target.beta).toBeNull();
     expect(app.store.route.holds.filter((h) => h.beta != null)).toHaveLength(before - 1);
     // Leere Fläche platziert im Beta-Modus nichts
     const count = app.store.route.holds.length;
     document
       .getElementById('overlay')!
-      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true }));
     expect(app.store.route.holds).toHaveLength(count);
   });
 
@@ -136,5 +155,132 @@ describe('App-Boot (Verdrahtung)', () => {
     (document.getElementById('vtUndo') as HTMLButtonElement).click();
     expect(app.store.route.grade).toBe('6a');
     expect(grade.value).toBe('6a');
+  });
+});
+
+describe('Robustheit & Bedienung (Update 11/2026)', () => {
+  beforeEach(fresh);
+
+  it('Seed über vorhandene Griffe: kein Dialog, dafür "Rückgängig" im Toast', () => {
+    const app = boot();
+    $('btnGen').click();
+    const first = app.store.route.holds.map((h) => h.id);
+    $('btnGen').click(); // ersetzt — früher mit confirm()
+    const action = document.querySelector<HTMLButtonElement>('#toast .toast-action');
+    expect(action?.textContent).toBe('Rückgängig');
+    action!.click();
+    expect(app.store.route.holds.map((h) => h.id)).toEqual(first);
+  });
+
+  it('Tastatur: Enter wählt, Pfeile verschieben, Esc schließt, Entf löscht mit Rückgängig', async () => {
+    const app = boot();
+    $('btnGen').click();
+    const h = app.store.route.holds[0]!;
+    const g = document.querySelector<SVGElement>(`.hold-hit[data-id="${h.id}"]`)!;
+    expect(g.getAttribute('role')).toBe('button');
+    expect(g.getAttribute('aria-label')).toMatch(/^H1: Griff/);
+    g.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(app.store.selId).toBe(h.id);
+    expect($('sheet').dataset.open).toBe('1');
+
+    const x0 = h.nx;
+    key('ArrowRight');
+    key('ArrowRight', { shiftKey: true });
+    expect(h.nx).toBeCloseTo(x0 + 0.005 + 0.025, 5);
+
+    key('Escape');
+    expect($('sheet').dataset.open).toBe('0');
+    expect($('sheet').inert).toBe(true); // geschlossenes Panel nicht mehr per Tab erreichbar
+
+    // render() ersetzt die Knoten — den aktuellen Griff neu abfragen
+    document
+      .querySelector(`.hold-hit[data-id="${h.id}"]`)!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const n = app.store.route.holds.length;
+    key('Delete');
+    expect(app.store.route.holds).toHaveLength(n - 1);
+    document.querySelector<HTMLButtonElement>('#toast .toast-action')!.click();
+    expect(app.store.route.holds).toHaveLength(n);
+    await settle();
+  });
+
+  it('Pfeiltasten in Textfeldern bewegen keine Griffe', () => {
+    const app = boot();
+    $('btnGen').click();
+    const h = app.store.route.holds[0]!;
+    app.store.selId = h.id;
+    const x0 = h.nx;
+    $('routeName').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    expect(h.nx).toBe(x0);
+  });
+
+  it('Strg+S speichert; danach ist die Route nicht mehr "dirty"', async () => {
+    const app = boot();
+    $('btnGen').click();
+    expect(app.store.dirty).toBe(true);
+    key('s', { ctrlKey: true });
+    await settle();
+    expect(app.store.dirty).toBe(false);
+  });
+
+  it('Entwurf überlebt einen App-Kill und wird beim Start wiederhergestellt', async () => {
+    boot();
+    $('btnGen').click();
+    $<HTMLInputElement>('routeName').value = 'Halle Nord';
+    $('routeName').dispatchEvent(new Event('input'));
+    $('routeName').dispatchEvent(new Event('change'));
+    // App geht in den Hintergrund (iOS beendet sie danach ohne beforeunload)
+    document.dispatchEvent(new Event('visibilitychange'));
+    window.dispatchEvent(new Event('pagehide'));
+    await settle();
+    expect((await draftGet())?.route.name).toBe('Halle Nord');
+
+    loadMarkup(); // "Neustart": frisches Markup, gleiche DB
+    const app2 = boot();
+    await settle();
+    expect(app2.store.route.name).toBe('Halle Nord');
+    expect(app2.store.dirty).toBe(true);
+    expect($('toast').textContent).toContain('wiederhergestellt');
+  });
+
+  it('Speichern verwirft den Entwurf', async () => {
+    await draftPut(feingewicht());
+    const app = boot();
+    await settle();
+    expect(app.store.route.name).toBe('Feingewicht');
+    $('btnSave').click();
+    await settle();
+    expect(await draftGet()).toBeNull();
+  });
+
+  it('Bibliothek rendert Namen als Text (kein HTML) und zeigt Griff-Vorschau', async () => {
+    const r = feingewicht();
+    r.name = '<img src=x onerror="window.__pwned=1">';
+    await dbPut(r);
+    boot();
+    $('btnLibrary').click();
+    await settle();
+    const item = document.querySelector('.ritem')!;
+    expect(item.querySelector('b')!.textContent).toBe(r.name);
+    expect(item.querySelector('img')).toBeNull();
+    expect((window as { __pwned?: number }).__pwned).toBeUndefined();
+    // Vorschau: ein Kreis pro Griff
+    expect(item.querySelectorAll('svg.rthumb circle')).toHaveLength(r.holds.length);
+    expect($('drawer').inert).toBe(false);
+  });
+
+  it('Löschen in der Bibliothek ohne Dialog, mit Rückgängig', async () => {
+    await dbPut(feingewicht());
+    boot();
+    $('btnLibrary').click();
+    await settle();
+    document.querySelector<HTMLButtonElement>('.ritem .danger-ic')!.click();
+    await settle();
+    expect(document.querySelector('.ritem')).toBeNull();
+    document.querySelector<HTMLButtonElement>('#toast .toast-action')!.click();
+    await settle();
+    expect(document.querySelectorAll('.ritem')).toHaveLength(1);
   });
 });

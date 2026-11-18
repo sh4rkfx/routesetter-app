@@ -2,6 +2,7 @@
 // eingeben → Route.calib. Ein dritter Tap beginnt die Messung neu.
 import { toast } from './toast';
 import type { App } from './app';
+import { setPanel } from '../util/panels';
 
 export interface CalibController {
   /** Modus starten (Button "Maßstab"). */
@@ -30,7 +31,7 @@ export function initCalib(app: App): CalibController {
   function exit(): void {
     app.store.calibMode = false;
     app.store.calibDraft = [];
-    bar.dataset.open = '0';
+    setPanel(bar, false);
     app.render();
   }
 
@@ -49,7 +50,7 @@ export function initCalib(app: App): CalibController {
         ]
       : [];
     cmInput.value = String(c?.cm ?? 100);
-    bar.dataset.open = '1';
+    setPanel(bar, true);
     sync();
     app.render();
   }

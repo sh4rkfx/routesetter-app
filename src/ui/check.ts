@@ -7,6 +7,7 @@ import { holdLabel } from '../model/route';
 import { CHECK_COLORS } from '../render/engine';
 import { clamp } from '../util/math';
 import type { App } from './app';
+import { isOpen, setPanel } from '../util/panels';
 
 export interface CheckController {
   open(): void;
@@ -76,13 +77,13 @@ export function initCheckSheet(app: App): CheckController {
 
   function open(): void {
     refreshContent();
-    sheet.dataset.open = '1';
+    setPanel(sheet, true);
   }
   function close(): void {
-    sheet.dataset.open = '0';
+    setPanel(sheet, false);
   }
   function refresh(): void {
-    if (sheet.dataset.open === '1') refreshContent();
+    if (isOpen(sheet)) refreshContent();
   }
 
   body.onchange = () => {

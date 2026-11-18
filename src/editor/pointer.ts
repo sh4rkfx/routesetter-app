@@ -32,10 +32,57 @@ export function highlightSel(svg: SVGSVGElement, selId: string | null): void {
   });
 }
 
+/** Ab dieser Fingerbewegung (CSS-px) wird aus einem Tippen ein Ziehen. */
+export const DRAG_THRESHOLD_PX = 6;
+
+interface DragState {
+  h: Hold;
+  pointerId: number;
+  /** Startpunkt des Zeigers (Client-px) für die Schwelle */
+  cx: number;
+  cy: number;
+  /** Abstand Zeiger ↔ Griffmitte (normalisiert): Griff springt nicht unter den Finger */
+  offX: number;
+  offY: number;
+  /** Ausgangsposition für pointercancel */
+  startX: number;
+  startY: number;
+  moved: boolean;
+}
+
 export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
-  let drag: { h: Hold; moved: boolean } | null = null;
+  let drag: DragState | null = null;
+  let frame = 0;
+
+  // Rendern pro Frame bündeln — pointermove feuert auf 120-Hz-Displays
+  // deutlich öfter als nötig (NFR-02)
+  function scheduleRender(): void {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      ctx.render();
+      highlightSel(svg, ctx.selId);
+    });
+  }
+
+  function endDrag(commit: boolean): void {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    if (commit) {
+      if (d.moved) ctx.touch();
+    } else if (d.moved) {
+      // Geste vom System abgebrochen ⇒ Griff zurück an den Start
+      d.h.nx = d.startX;
+      d.h.ny = d.startY;
+      scheduleRender();
+    }
+  }
 
   svg.addEventListener('pointerdown', (e) => {
+    // Nur Hauptzeiger/linke Maustaste: zweiter Finger oder Rechtsklick
+    // platzierten bisher ungewollt Griffe
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     // Kalibrier-Modus: jeder Tap setzt einen Messpunkt (FR-WALL-06)
     if (ctx.mode === 'calib') {
       ctx.calibTap(clientToNorm(svg, ctx.route, e));
@@ -55,8 +102,23 @@ export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
       }
       ctx.selId = h.id;
       ctx.openSheet(h);
-      drag = { h, moved: false };
-      svg.setPointerCapture(e.pointerId);
+      const p = clientToNorm(svg, ctx.route, e);
+      drag = {
+        h,
+        pointerId: e.pointerId,
+        cx: e.clientX,
+        cy: e.clientY,
+        offX: h.nx - p.nx,
+        offY: h.ny - p.ny,
+        startX: h.nx,
+        startY: h.ny,
+        moved: false,
+      };
+      try {
+        svg.setPointerCapture(e.pointerId);
+      } catch {
+        // z. B. synthetische Events ohne aktiven Zeiger
+      }
       highlightSel(svg, ctx.selId);
     } else {
       // Tippen auf leere Fläche: Griff/Tritt des aktiven Werkzeugs platzieren
@@ -69,7 +131,7 @@ export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
         shape: tool.shape,
         nx,
         ny,
-        size: SHDEF[ctx.tool.shape] ?? DEFAULT_HOLD_SIZE,
+        size: SHDEF[tool.shape] ?? DEFAULT_HOLD_SIZE,
         role: '',
         beta: null,
         hand: '',
@@ -83,19 +145,21 @@ export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
   });
 
   svg.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const { nx, ny } = clientToNorm(svg, ctx.route, e);
-    if (Math.abs(nx - drag.h.nx) > 0.002 || Math.abs(ny - drag.h.ny) > 0.002) drag.moved = true;
-    drag.h.nx = nx;
-    drag.h.ny = ny;
-    ctx.render();
-    highlightSel(svg, ctx.selId);
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) < DRAG_THRESHOLD_PX)
+      return; // Antippen bleibt Antippen — kein stilles Verrutschen
+    drag.moved = true;
+    const p = clientToNorm(svg, ctx.route, e);
+    drag.h.nx = clamp(p.nx + drag.offX, 0, 1);
+    drag.h.ny = clamp(p.ny + drag.offY, 0, 1);
+    scheduleRender();
   });
 
-  svg.addEventListener('pointerup', () => {
-    if (drag) {
-      if (drag.moved) ctx.touch();
-      drag = null;
-    }
+  svg.addEventListener('pointerup', (e) => {
+    if (drag && e.pointerId === drag.pointerId) endDrag(true);
+  });
+  // iOS/Android brechen Gesten ab (Systemgeste, Anruf, Scroll-Übernahme)
+  svg.addEventListener('pointercancel', (e) => {
+    if (drag && e.pointerId === drag.pointerId) endDrag(false);
   });
 }

@@ -24,4 +24,6 @@ export interface EditorContext {
   render(): void;
   openSheet(hold: Hold): void;
   closeSheet(): void;
+  /** Meldung mit "Rückgängig"-Aktion (löst den letzten Undo-Schritt aus). */
+  undoToast(msg: string): void;
 }

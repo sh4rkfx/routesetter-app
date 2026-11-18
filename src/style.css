@@ -441,6 +441,23 @@ input[type='range'] {
   cursor: pointer;
   margin-left: auto;
 }
+.sheet-close {
+  background: none;
+  border: none;
+  color: var(--dim);
+  width: 42px;
+  height: 42px;
+  margin-right: -6px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.sheet-close:hover {
+  color: var(--ink);
+  background: var(--panel-2);
+}
 .role-in {
   flex: 1;
   min-width: 140px;
@@ -528,26 +545,42 @@ input[type='range'] {
 }
 .ritem {
   display: flex;
-  gap: 10px;
+  gap: 4px;
   align-items: center;
-  padding: 10px;
+  padding: 6px 6px 6px 8px;
   border-radius: 11px;
   border: 1px solid var(--line);
   background: var(--panel-2);
   margin-bottom: 8px;
-  cursor: pointer;
 }
-.ritem:hover {
+.ritem:hover,
+.ritem:focus-within {
   border-color: var(--route);
+}
+/* Ganze Fläche ist ein Button (Tastatur/Screenreader) */
+.ritem-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 2px;
+  cursor: pointer;
+  border-radius: 8px;
 }
 .rthumb {
   width: 46px;
   height: 60px;
   border-radius: 7px;
-  object-fit: cover;
   background: #0e1114;
   flex: none;
   border: 1px solid var(--line);
+  display: block;
 }
 .ritem .t {
   flex: 1;
@@ -563,26 +596,52 @@ input[type='range'] {
 .ritem .t span {
   font-size: 12px;
   color: var(--dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.ritem .del {
+.rdot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+.rbtn {
   background: none;
   border: none;
   color: var(--dim);
   cursor: pointer;
-  padding: 6px;
+  width: 42px;
+  height: 42px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }
-.ritem .del:hover {
+.rbtn:hover {
+  color: var(--route);
+  background: var(--panel);
+}
+.rbtn.danger-ic:hover {
   color: var(--rh);
 }
-.ritem .dup {
-  background: none;
-  border: none;
-  color: var(--dim);
-  cursor: pointer;
-  padding: 6px;
+.rbtn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
-.ritem .dup:hover {
-  color: var(--route);
+.ritem.broken {
+  border-style: dashed;
+  padding-left: 12px;
+}
+.ritem.broken .t b {
+  color: var(--dim);
+}
+.rnote {
+  color: var(--dim);
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.5;
 }
 .drawer .foot {
   padding: 12px;
@@ -631,10 +690,29 @@ input[type='range'] {
   z-index: 40;
   pointer-events: none;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 24px);
 }
 #toast[data-show='1'] {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+/* Toast mit Aktion ("Rückgängig") ist klickbar */
+#toast[data-show='1'][data-action='1'] {
+  pointer-events: auto;
+}
+.toast-action {
+  background: none;
+  border: none;
+  color: var(--route-hi);
+  font: inherit;
+  font-weight: 800;
+  padding: 6px 4px;
+  margin: -6px -4px;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
 @media (max-width: 640px) {

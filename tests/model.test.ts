@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   betaChains,
   blankRoute,
+  cloneRoute,
   DEFAULT_ASPECT,
   duplicateRoute,
   holdLabel,
@@ -152,5 +153,85 @@ describe('Konstanten (Prototyp-Parität)', () => {
   it('mix interpoliert Hex-Farben wie im Prototyp', () => {
     expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080');
     expect(mix('#fff', '#000', 0)).toBe('#ffffff');
+  });
+});
+
+describe('Härtung der Validierung (Import/IndexedDB sind nicht vertrauenswürdig)', () => {
+  const valid = () => {
+    const r = blankRoute();
+    r.holds.push(hold({ id: 'a' }), hold({ id: 'b', beta: 1, hand: 'L' }));
+    return r;
+  };
+
+  it('Foto nur als Raster-Data-URL — kein Attribut-Ausbruch, keine fremden Schemes', () => {
+    const r = valid() as unknown as Record<string, unknown>;
+    r.image = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+    expect(validateRoute(r)).toBe(true);
+    for (const bad of [
+      'x" onerror="alert(1)',
+      'javascript:alert(1)',
+      'https://example.com/wand.jpg',
+      'data:image/svg+xml;base64,PHN2Zz4=',
+      'data:image/jpeg;base64,AA"><script>',
+    ]) {
+      r.image = bad;
+      expect(validateRoute(r), bad).toBe(false);
+    }
+  });
+
+  it('Farbindex muss in der Palette liegen', () => {
+    const r = valid() as unknown as Record<string, unknown>;
+    for (const c of [-1, 8, 1.5, NaN]) {
+      r.color = c;
+      expect(validateRoute(r), String(c)).toBe(false);
+    }
+    r.color = 7;
+    expect(validateRoute(r)).toBe(true);
+  });
+
+  it('doppelte Griff-IDs werden abgelehnt (Auswahl/Drag träfe sonst den falschen)', () => {
+    const r = valid();
+    r.holds[1]!.id = 'a';
+    expect(routeErrors(r)).toContain('holds: doppelte IDs');
+  });
+
+  it('Beta-Nummern sind ganze Zahlen ≥ 1, Größe > 0', () => {
+    const r = valid();
+    r.holds[1]!.beta = 0;
+    expect(validateRoute(r)).toBe(false);
+    r.holds[1]!.beta = 1.5;
+    expect(validateRoute(r)).toBe(false);
+    r.holds[1]!.beta = 2;
+    r.holds[0]!.size = 0;
+    expect(validateRoute(r)).toBe(false);
+  });
+});
+
+describe('cloneRoute (Undo-Historie)', () => {
+  it('teilt den Foto-String, kopiert aber Griffe und Kalibrierung', () => {
+    const r = blankRoute();
+    r.image = 'data:image/jpeg;base64,' + 'A'.repeat(1000);
+    r.holds.push(hold());
+    r.calib = { ax: 0.1, ay: 0.1, bx: 0.9, by: 0.1, cm: 100 };
+    const c = cloneRoute(r);
+    expect(c).toEqual(r);
+    expect(c.image).toBe(r.image); // gleicher (unveränderlicher) String
+    expect(c.holds).not.toBe(r.holds);
+    expect(c.holds[0]).not.toBe(r.holds[0]);
+    expect(c.calib).not.toBe(r.calib);
+    c.holds[0]!.nx = 0.99;
+    c.calib!.cm = 5;
+    expect(r.holds[0]!.nx).toBe(0.5);
+    expect(r.calib.cm).toBe(100);
+  });
+
+  it('ohne Kalibrierung entsteht kein calib-Feld', () => {
+    expect('calib' in cloneRoute(blankRoute())).toBe(false);
+  });
+});
+
+describe('uid', () => {
+  it('1000 IDs in einer Schleife sind eindeutig', () => {
+    expect(new Set(Array.from({ length: 1000 }, uid)).size).toBe(1000);
   });
 });

@@ -1,5 +1,6 @@
 import type { Hold } from './hold';
 import { FOOT_SHAPES, HAND_SHAPES } from './hold';
+import { COLORS } from './palette';
 
 /**
  * Zwei-Punkt-Kalibrierung (FR-WALL-06): Punkte normalisiert (0–1) wie
@@ -48,8 +49,30 @@ export function viewBoxOf(route: Route): { w: number; h: number } {
 /** Standard-Seitenverhältnis des Raster-Schemas (Prototyp: viewBox 1000×1300). */
 export const DEFAULT_ASPECT = 1300 / 1000;
 
+/**
+ * Kollisionsfreie IDs: crypto.randomUUID wo verfügbar (alle Zielbrowser in
+ * Secure Contexts), sonst der Prototyp-Fallback. Der Seed-Generator legt
+ * >20 IDs in derselben Millisekunde an — dort war der Fallback mit nur
+ * 5 Zufallszeichen die schwächste Stelle. Bestehende IDs bleiben gültig;
+ * die Blob-Form leitet sich weiterhin deterministisch aus der ID ab.
+ */
 export function uid(): string {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
+/**
+ * Kopie für Undo-Historie & Speichern. Teilt den (unveränderlichen) Foto-
+ * String statt ihn zu duplizieren — structuredClone kopierte das bis zu
+ * ~0,5 MB große JPEG bei jedem der 50 Undo-Schritte (≈ 25 MB auf dem Handy).
+ */
+export function cloneRoute(r: Route): Route {
+  return {
+    ...r,
+    holds: r.holds.map((h) => ({ ...h })),
+    ...(r.calib ? { calib: { ...r.calib } } : {}),
+  };
 }
 
 export function blankRoute(): Route {
@@ -95,7 +118,7 @@ export function renumberBeta(route: Route): number {
 
 /** Tiefe Kopie mit neuer id und neuen Zeitstempeln (FR-DATA-02). */
 export function duplicateRoute(r: Route): Route {
-  const copy = structuredClone(r);
+  const copy = cloneRoute(r);
   copy.id = uid();
   copy.name = r.name + ' (Kopie)';
   copy.created = Date.now();
@@ -119,14 +142,24 @@ function holdErrors(value: unknown, i: number): string[] {
     if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > 1)
       errs.push(`${p}.${k} nicht in 0..1`);
   }
-  if (typeof h.size !== 'number' || !isFinite(h.size)) errs.push(`${p}.size ungültig`);
+  if (typeof h.size !== 'number' || !isFinite(h.size) || h.size <= 0)
+    errs.push(`${p}.size ungültig`);
   if (typeof h.role !== 'string') errs.push(`${p}.role ungültig`);
-  if (h.beta !== null && typeof h.beta !== 'number') errs.push(`${p}.beta ungültig`);
+  if (h.beta !== null && !(Number.isInteger(h.beta) && (h.beta as number) >= 1))
+    errs.push(`${p}.beta ungültig`);
   if (h.hand !== 'L' && h.hand !== 'R' && h.hand !== '') errs.push(`${p}.hand ungültig`);
   if (h.dir !== undefined && (typeof h.dir !== 'number' || !isFinite(h.dir)))
     errs.push(`${p}.dir ungültig`);
   return errs;
 }
+
+/**
+ * Nur echte Raster-Daten-URLs als Foto zulassen. Sicherheitsrelevant: das
+ * Feld stammt u. U. aus einer importierten JSON-Datei und landet in
+ * img-src bzw. im DOM — kein Raum für Attribut-Ausbrüche oder andere
+ * Schemes (javascript:, http: ⇒ wäre zudem ein Offline-Bruch, NFR-01).
+ */
+const IMAGE_DATA_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 /** Prüft eine (z. B. aus IndexedDB/JSON geladene) Route gegen SPEC §9. */
 export function routeErrors(value: unknown): string[] {
@@ -136,14 +169,21 @@ export function routeErrors(value: unknown): string[] {
   if (typeof r.id !== 'string' || !r.id) errs.push('id fehlt');
   for (const k of ['name', 'grade', 'style', 'angle'] as const)
     if (typeof r[k] !== 'string') errs.push(`${k} ungültig`);
-  if (typeof r.color !== 'number') errs.push('color ungültig');
-  if (r.image !== null && typeof r.image !== 'string') errs.push('image ungültig');
+  if (!Number.isInteger(r.color) || (r.color as number) < 0 || (r.color as number) >= COLORS.length)
+    errs.push('color ungültig');
+  if (r.image !== null && (typeof r.image !== 'string' || !IMAGE_DATA_URL.test(r.image)))
+    errs.push('image ungültig (nur JPEG/PNG/WebP als Data-URL)');
   if (typeof r.imgAspect !== 'number' || !isFinite(r.imgAspect) || r.imgAspect <= 0)
     errs.push('imgAspect ungültig');
   for (const k of ['created', 'updated'] as const)
     if (typeof r[k] !== 'number') errs.push(`${k} ungültig`);
   if (!Array.isArray(r.holds)) errs.push('holds kein Array');
-  else r.holds.forEach((h, i) => errs.push(...holdErrors(h, i)));
+  else {
+    r.holds.forEach((h, i) => errs.push(...holdErrors(h, i)));
+    // Doppelte IDs brechen Auswahl/Drag (find() trifft immer den ersten)
+    const ids = r.holds.map((h) => (h as { id?: unknown }).id);
+    if (new Set(ids).size !== ids.length) errs.push('holds: doppelte IDs');
+  }
   if (r.calib !== undefined) errs.push(...calibErrors(r.calib));
   if (
     r.bodyHeight !== undefined &&

@@ -4,10 +4,13 @@ import type { HandSide, Hold } from '../model/hold';
 import { holdLabel, renumberBeta } from '../model/route';
 import { DEFAULT_HOLD_SIZE, SHAPES, SHDEF } from '../model/palette';
 import type { EditorContext } from './context';
+import { isOpen, setPanel } from '../util/panels';
 
 export interface SheetController {
   open(hold: Hold): void;
   close(): void;
+  isOpen(): boolean;
+  deleteSelected(): boolean;
 }
 
 function must<T extends Element>(sel: string): T {
@@ -36,11 +39,11 @@ export function initSheet(ctx: EditorContext): SheetController {
       b.dataset.on = b.dataset.hand === (h.hand || '') ? '1' : '0';
     });
     role.value = h.role || '';
-    sheet.dataset.open = '1';
+    setPanel(sheet, true);
   }
 
   function close(): void {
-    sheet.dataset.open = '0';
+    setPanel(sheet, false);
     ctx.selId = null;
     ctx.render();
   }
@@ -123,13 +126,22 @@ export function initSheet(ctx: EditorContext): SheetController {
   };
   role.onchange = () => ctx.touch();
 
-  must<HTMLElement>('#shDelete').addEventListener('click', () => {
-    ctx.route.holds = ctx.route.holds.filter((x) => x.id !== ctx.selId);
+  must<HTMLElement>('#shDelete').addEventListener('click', () => deleteSelected());
+  must<HTMLElement>('#shClose').addEventListener('click', () => close());
+
+  /** Ausgewählten Griff löschen (Panel + Entf-Taste), mit Rückgängig. */
+  function deleteSelected(): boolean {
+    const h = cur();
+    if (!h) return false;
+    const label = holdLabel(ctx.route, h);
+    ctx.route.holds = ctx.route.holds.filter((x) => x.id !== h.id);
     ctx.betaCounter = renumberBeta(ctx.route);
     close();
     ctx.touch();
     ctx.render();
-  });
+    ctx.undoToast(`${label} gelöscht`);
+    return true;
+  }
 
-  return { open, close };
+  return { open, close, isOpen: () => isOpen(sheet), deleteSelected };
 }
