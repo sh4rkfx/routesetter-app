@@ -221,7 +221,8 @@ export function boot(): App {
   // Kopfzeile: Seed / Export / Speichern
   $('btnGen').onclick = () => {
     const r = store.route;
-    if (r.holds.length && !confirm('Vorhandene Griffe ersetzen und neue Route vorschlagen?')) return;
+    if (r.holds.length && !confirm('Vorhandene Griffe ersetzen und neue Route vorschlagen?'))
+      return;
     const { holds, moves } = seedHolds(r.grade, +r.angle);
     r.holds = holds;
     store.betaCounter = renumberBeta(r);

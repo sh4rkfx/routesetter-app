@@ -35,7 +35,11 @@ function blob(cx, cy, r, seed, sxr = 1, syr = 1, pts = 11, jit = 0.2) {
 }
 
 /* Palette wie COLORS[0] (Orange) + Beta-LH-Blau */
-const HI = '#ffb07a', C = '#ff6a2b', LO = '#b8410f', LH = '#6fa8ff', BG = '#14171b';
+const HI = '#ffb07a',
+  C = '#ff6a2b',
+  LO = '#b8410f',
+  LH = '#6fa8ff',
+  BG = '#14171b';
 
 function hold(cx, cy, r, seed, grad) {
   return `
@@ -72,7 +76,11 @@ const buf = Buffer.from(svg);
 const out = (f) => new URL(`../public/${f}`, import.meta.url).pathname;
 await sharp(buf).resize(512, 512).png().toFile(out('icon-512.png'));
 await sharp(buf).resize(192, 192).png().toFile(out('icon-192.png'));
-await sharp(buf).resize(180, 180).flatten({ background: BG }).png().toFile(out('apple-touch-icon.png'));
+await sharp(buf)
+  .resize(180, 180)
+  .flatten({ background: BG })
+  .png()
+  .toFile(out('apple-touch-icon.png'));
 
 // Store-Assets (M6b) für @capacitor/assets: resources/icon.png (1024,
 // ohne Alpha — App-Store-Pflicht) + Splash 2732² (Icon zentriert).

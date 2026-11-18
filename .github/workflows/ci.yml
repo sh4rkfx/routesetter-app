@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check # Lint + Format + Typecheck + Tests
+      - run: npm run build
+      # NFR-01: Der Build-Output darf keine externen Laufzeit-Requests stellen.
+      # Einzige erlaubte Fundstellen: SVG-Namespace und Workbox-Doku-Link in
+      # einer Fehlermeldung (wird nie gefetcht).
+      - name: Keine externen URLs im Build (NFR-01)
+        run: |
+          found=$(grep -RhoE "https?://[a-zA-Z0-9./_-]+" dist --include="*.js" --include="*.html" --include="*.webmanifest" \
+            | grep -vE "^https?://www\.w3\.org/|^https://bit\.ly/wb-precache$" | sort -u || true)
+          if [ -n "$found" ]; then echo "Externe URLs gefunden:"; echo "$found"; exit 1; fi

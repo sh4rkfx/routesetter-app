@@ -42,7 +42,12 @@ export function initCalib(app: App): CalibController {
     app.store.calibMode = true;
     const c = app.store.route.calib;
     // Bestehende Punkte vorzeigen — dritter Tap misst neu
-    app.store.calibDraft = c ? [{ nx: c.ax, ny: c.ay }, { nx: c.bx, ny: c.by }] : [];
+    app.store.calibDraft = c
+      ? [
+          { nx: c.ax, ny: c.ay },
+          { nx: c.bx, ny: c.by },
+        ]
+      : [];
     cmInput.value = String(c?.cm ?? 100);
     bar.dataset.open = '1';
     sync();

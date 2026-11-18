@@ -11,7 +11,10 @@ function avg(xs: number[]): number {
 
 function sample(grade: string, angle = 0): { hands: Hold[]; feet: Hold[] } {
   const { holds } = seedHolds(grade, angle);
-  return { hands: holds.filter((h) => h.kind === 'hand'), feet: holds.filter((h) => h.kind === 'foot') };
+  return {
+    hands: holds.filter((h) => h.kind === 'hand'),
+    feet: holds.filter((h) => h.kind === 'foot'),
+  };
 }
 
 describe('Seed-Generator (FR-GEN-01..03, SPEC §12/§16)', () => {
@@ -25,7 +28,11 @@ describe('Seed-Generator (FR-GEN-01..03, SPEC §12/§16)', () => {
     const spread = (g: string) =>
       avg(
         Array.from({ length: RUNS }, () =>
-          avg(sample(g).hands.filter((h) => h.beta != null).map((h) => Math.abs(h.nx - 0.5))),
+          avg(
+            sample(g)
+              .hands.filter((h) => h.beta != null)
+              .map((h) => Math.abs(h.nx - 0.5)),
+          ),
         ),
       );
     expect(spread('7a')).toBeGreaterThan(spread('5a'));
@@ -42,7 +49,9 @@ describe('Seed-Generator (FR-GEN-01..03, SPEC §12/§16)', () => {
     expect(hands[hands.length - 1]!.role).toBe('Top');
     const chain = hands.filter((h) => h.beta != null);
     chain.forEach((h, i) => expect(h.hand).toBe(i % 2 === 0 ? 'R' : 'L'));
-    expect(holds.filter((h) => h.kind === 'foot').length).toBe(Math.max(3, Math.round(moves * 0.7)));
+    expect(holds.filter((h) => h.kind === 'foot').length).toBe(
+      Math.max(3, Math.round(moves * 0.7)),
+    );
   });
 
   it('Überhang + hoher Grad streut Sloper ein', () => {

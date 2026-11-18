@@ -40,8 +40,7 @@ export function initCheckSheet(app: App): CheckController {
   function refreshContent(): void {
     const r = app.store.route;
     tag.textContent = `Check · Font ${r.grade}`;
-    if (document.activeElement !== body)
-      body.value = String(r.bodyHeight ?? DEFAULT_BODY_HEIGHT);
+    if (document.activeElement !== body) body.value = String(r.bodyHeight ?? DEFAULT_BODY_HEIGHT);
     results.innerHTML = '';
 
     const checks = reachChecks(r);
@@ -53,7 +52,11 @@ export function initCheckSheet(app: App): CheckController {
       const wide = checks.filter((c) => c.level === 'wide');
       const morpho = checks.filter((c) => c.level === 'morpho');
       results.appendChild(
-        item(`${checks.length} Züge · ${wide.length} weit · ${morpho.length} Morpho-Verdacht`, undefined, true),
+        item(
+          `${checks.length} Züge · ${wide.length} weit · ${morpho.length} Morpho-Verdacht`,
+          undefined,
+          true,
+        ),
       );
       for (const c of [...morpho, ...wide].slice(0, MAX_MOVE_ITEMS))
         results.appendChild(

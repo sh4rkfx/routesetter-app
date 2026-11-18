@@ -19,8 +19,8 @@
     "native:sync": "npm run build && cap sync ios",
     "native:open": "cap open ios",
     "lint": "eslint src tests tools",
-    "format": "prettier --write \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"tools/**/*.mjs\" index.html",
-    "format:check": "prettier --check \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"tools/**/*.mjs\" index.html"
+    "format": "prettier --write \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"tools/**/*.mjs\"",
+    "format:check": "prettier --check \"src/**/*.{ts,css}\" \"tests/**/*.ts\" \"tools/**/*.mjs\""
   },
   "overrides": {
     "brace-expansion@^2": "^2.1.8",

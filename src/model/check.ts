@@ -102,9 +102,13 @@ export function gradeFindings(route: Route): string[] {
 
   const avgSize = mean(hands.map((h) => h.size));
   if (avgSize > exp.size * SIZE_TOL)
-    out.push(`Griffe im Schnitt ${Math.round(avgSize)} — eher ${nearestGradeBySize(avgSize)}-typisch als ${g}.`);
+    out.push(
+      `Griffe im Schnitt ${Math.round(avgSize)} — eher ${nearestGradeBySize(avgSize)}-typisch als ${g}.`,
+    );
   else if (avgSize < exp.size / SIZE_TOL)
-    out.push(`Griffe im Schnitt ${Math.round(avgSize)} — kleiner als ${g}-typisch (eher ${nearestGradeBySize(avgSize)}).`);
+    out.push(
+      `Griffe im Schnitt ${Math.round(avgSize)} — kleiner als ${g}-typisch (eher ${nearestGradeBySize(avgSize)}).`,
+    );
 
   const seq = betaSequence(route);
   if (seq.length >= 2) {

@@ -50,7 +50,10 @@ describe('blankRoute', () => {
 describe('JSON-Round-Trip', () => {
   it('überlebt Serialisierung verlustfrei und bleibt gültig', () => {
     const r = blankRoute();
-    r.holds.push(hold({ beta: 1, hand: 'L', role: 'Start' }), hold({ kind: 'foot', shape: 'smear' }));
+    r.holds.push(
+      hold({ beta: 1, hand: 'L', role: 'Start' }),
+      hold({ kind: 'foot', shape: 'smear' }),
+    );
     const back = JSON.parse(JSON.stringify(r));
     expect(back).toEqual(r);
     expect(validateRoute(back)).toBe(true);
@@ -63,7 +66,19 @@ describe('validateRoute / routeErrors', () => {
     expect(validateRoute(null)).toBe(false);
     expect(validateRoute({})).toBe(false);
     const r = blankRoute() as unknown as Record<string, unknown>;
-    r.holds = [{ id: 'x', kind: 'hand', shape: 'incut', nx: 2, ny: 0.5, size: 16, role: '', beta: null, hand: '' }];
+    r.holds = [
+      {
+        id: 'x',
+        kind: 'hand',
+        shape: 'incut',
+        nx: 2,
+        ny: 0.5,
+        size: 16,
+        role: '',
+        beta: null,
+        hand: '',
+      },
+    ];
     const errs = routeErrors(r);
     expect(errs.some((e) => e.includes('nx'))).toBe(true);
   });

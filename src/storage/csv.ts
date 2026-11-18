@@ -27,7 +27,18 @@ export function holdsToCSV(route: Route): string {
   const vb = viewBoxOf(route);
   const unit = k == null ? '%' : 'cm';
   const rows = [
-    ['Label', 'Typ', 'Form', 'X', 'Y (von unten)', 'Einheit', 'Größe', 'Rolle', 'Beta', 'Hand'].join(SEP),
+    [
+      'Label',
+      'Typ',
+      'Form',
+      'X',
+      'Y (von unten)',
+      'Einheit',
+      'Größe',
+      'Rolle',
+      'Beta',
+      'Hand',
+    ].join(SEP),
   ];
   for (const h of route.holds) {
     const x = k == null ? h.nx * 100 : h.nx * vb.w * k;

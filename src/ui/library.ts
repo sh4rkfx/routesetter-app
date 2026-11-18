@@ -32,7 +32,8 @@ export function initLibrary(app: App): void {
       const all = (await dbGetAll()).sort((a, b) => b.updated - a.updated);
       list.innerHTML = '';
       if (!all.length)
-        list.innerHTML = "<div style='color:var(--dim);padding:12px'>Noch keine Routen gespeichert.</div>";
+        list.innerHTML =
+          "<div style='color:var(--dim);padding:12px'>Noch keine Routen gespeichert.</div>";
       all.forEach((r) => list.appendChild(routeItem(r)));
     } catch {
       list.innerHTML =

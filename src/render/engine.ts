@@ -133,8 +133,27 @@ function makeHold(
     tabindex: 0,
   });
   // Auswahl-Halo + weicher Schlagschatten
-  g.appendChild(el('circle', { class: 'halo', cx, cy, r: r + 11, fill: 'none', stroke: '#fff', 'stroke-width': 2 }));
-  g.appendChild(el('ellipse', { cx: cx + 2, cy: cy + r * 0.55, rx: r, ry: r * 0.5, fill: '#000', 'fill-opacity': 0.32 }));
+  g.appendChild(
+    el('circle', {
+      class: 'halo',
+      cx,
+      cy,
+      r: r + 11,
+      fill: 'none',
+      stroke: '#fff',
+      'stroke-width': 2,
+    }),
+  );
+  g.appendChild(
+    el('ellipse', {
+      cx: cx + 2,
+      cy: cy + r * 0.55,
+      rx: r,
+      ry: r * 0.5,
+      fill: '#000',
+      'fill-opacity': 0.32,
+    }),
+  );
 
   const { sxr, syr, pts, jit } = shapeScale(h);
   const d = blob(cx, cy, r, hashId(h.id), sxr, syr, pts, jit);
@@ -147,7 +166,9 @@ function makeHold(
   grad.appendChild(el('stop', { offset: 0.55, 'stop-color': C.c }));
   grad.appendChild(el('stop', { offset: 1, 'stop-color': C.lo }));
   g.appendChild(grad);
-  g.appendChild(el('path', { d, fill: `url(#${gid})`, stroke: 'rgba(0,0,0,.35)', 'stroke-width': 1.2 }));
+  g.appendChild(
+    el('path', { d, fill: `url(#${gid})`, stroke: 'rgba(0,0,0,.35)', 'stroke-width': 1.2 }),
+  );
 
   // Grip-Kante (Incut-Lippe) bei incut/jug/edge
   if (['incut', 'jug', 'edge'].includes(h.shape))
@@ -287,7 +308,15 @@ export function renderOverlay(svg: SVGSVGElement, route: Route, view: ViewOption
         g.appendChild(el('circle', { cx: gx, cy: gy, r: 2.4, fill: '#fff', 'fill-opacity': 0.06 }));
     svg.appendChild(g);
     svg.appendChild(
-      el('line', { x1: 0, y1: vb.h - 3, x2: vb.w, y2: vb.h - 3, stroke: C.c, 'stroke-opacity': 0.4, 'stroke-width': 3 }),
+      el('line', {
+        x1: 0,
+        y1: vb.h - 3,
+        x2: vb.w,
+        y2: vb.h - 3,
+        stroke: C.c,
+        'stroke-opacity': 0.4,
+        'stroke-width': 3,
+      }),
     );
   }
   const bg = el('g', { opacity: view.betaOn ? 1 : 0, style: 'transition:opacity .25s' });
@@ -363,10 +392,50 @@ function drawScaleBar(svg: SVGSVGElement, route: Route, vb: { w: number; h: numb
   const x = 25,
     y = vb.h - 25;
   const g = el('g', { class: 'scalebar' });
-  g.appendChild(el('rect', { x: x - 8, y: y - 34, width: len + 16, height: 44, rx: 8, fill: INK_DARK, 'fill-opacity': 0.55 }));
-  g.appendChild(el('line', { x1: x, y1: y, x2: x + len, y2: y, stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round' }));
-  g.appendChild(el('line', { x1: x, y1: y - 7, x2: x, y2: y + 7, stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round' }));
-  g.appendChild(el('line', { x1: x + len, y1: y - 7, x2: x + len, y2: y + 7, stroke: '#fff', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+  g.appendChild(
+    el('rect', {
+      x: x - 8,
+      y: y - 34,
+      width: len + 16,
+      height: 44,
+      rx: 8,
+      fill: INK_DARK,
+      'fill-opacity': 0.55,
+    }),
+  );
+  g.appendChild(
+    el('line', {
+      x1: x,
+      y1: y,
+      x2: x + len,
+      y2: y,
+      stroke: '#fff',
+      'stroke-width': 3,
+      'stroke-linecap': 'round',
+    }),
+  );
+  g.appendChild(
+    el('line', {
+      x1: x,
+      y1: y - 7,
+      x2: x,
+      y2: y + 7,
+      stroke: '#fff',
+      'stroke-width': 3,
+      'stroke-linecap': 'round',
+    }),
+  );
+  g.appendChild(
+    el('line', {
+      x1: x + len,
+      y1: y - 7,
+      x2: x + len,
+      y2: y + 7,
+      stroke: '#fff',
+      'stroke-width': 3,
+      'stroke-linecap': 'round',
+    }),
+  );
   const t = el('text', {
     x: x + len / 2,
     y: y - 12,
@@ -394,13 +463,44 @@ function drawCalibDraft(
   if (P.length === 2) {
     const [a, b] = [P[0]!, P[1]!];
     g.appendChild(
-      el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: '#fff', 'stroke-width': 2.5, 'stroke-dasharray': '6 6', 'stroke-opacity': 0.9 }),
+      el('line', {
+        x1: a[0],
+        y1: a[1],
+        x2: b[0],
+        y2: b[1],
+        stroke: '#fff',
+        'stroke-width': 2.5,
+        'stroke-dasharray': '6 6',
+        'stroke-opacity': 0.9,
+      }),
     );
   }
   P.forEach(([x, y], i) => {
-    g.appendChild(el('circle', { cx: x, cy: y, r: 14, fill: 'none', stroke: '#fff', 'stroke-width': 2.5 }));
-    g.appendChild(el('line', { x1: x - 20, y1: y, x2: x + 20, y2: y, stroke: '#fff', 'stroke-width': 1.5, 'stroke-opacity': 0.8 }));
-    g.appendChild(el('line', { x1: x, y1: y - 20, x2: x, y2: y + 20, stroke: '#fff', 'stroke-width': 1.5, 'stroke-opacity': 0.8 }));
+    g.appendChild(
+      el('circle', { cx: x, cy: y, r: 14, fill: 'none', stroke: '#fff', 'stroke-width': 2.5 }),
+    );
+    g.appendChild(
+      el('line', {
+        x1: x - 20,
+        y1: y,
+        x2: x + 20,
+        y2: y,
+        stroke: '#fff',
+        'stroke-width': 1.5,
+        'stroke-opacity': 0.8,
+      }),
+    );
+    g.appendChild(
+      el('line', {
+        x1: x,
+        y1: y - 20,
+        x2: x,
+        y2: y + 20,
+        stroke: '#fff',
+        'stroke-width': 1.5,
+        'stroke-opacity': 0.8,
+      }),
+    );
     const t = el('text', {
       x: x + 18,
       y: y - 14,

@@ -32,7 +32,15 @@ export function seedHolds(grade: string, angle: number): SeedResult {
     const x = clamp(0.5 + dir * spread * (0.6 + Math.random() * 0.6), 0.16, 0.84);
     const y = clamp(0.9 - m * rise - Math.random() * 0.02, 0.08, 0.92);
     let shape: Hold['shape'] =
-      m === moves ? 'jug' : gi >= 6 ? (m % 3 === 0 ? 'flat' : 'incut') : m % 4 === 0 ? 'edge' : 'incut';
+      m === moves
+        ? 'jug'
+        : gi >= 6
+          ? m % 3 === 0
+            ? 'flat'
+            : 'incut'
+          : m % 4 === 0
+            ? 'edge'
+            : 'incut';
     if (overhang && gi >= 6 && m % 3 === 1) shape = 'sloper';
     const size = m === moves ? baseSize + 6 : baseSize * (0.85 + Math.random() * 0.3);
     holds.push({

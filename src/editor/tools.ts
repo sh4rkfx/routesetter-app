@@ -19,12 +19,14 @@ function iconFor(kind: HandKind | 'beta', shape: HandShape): string {
   if (kind === 'beta')
     return `<div class="swatchdot" style="background:linear-gradient(120deg,var(--lh),var(--rh));border-radius:50%"></div>`;
   const col = kind === 'foot' ? 'var(--dim)' : 'var(--route)';
-  if (shape === 'jug') return `<div class="swatchdot" style="background:${col};border-radius:9px"></div>`;
+  if (shape === 'jug')
+    return `<div class="swatchdot" style="background:${col};border-radius:9px"></div>`;
   if (shape === 'sidepull')
     return `<div class="swatchdot" style="background:${col};transform:rotate(20deg);border-radius:3px 8px 3px 8px"></div>`;
   if (shape === 'smear')
     return `<div class="swatchdot" style="background:${col};height:8px;border-radius:6px;opacity:.7"></div>`;
-  if (shape === 'sloper') return `<div class="swatchdot" style="background:${col};border-radius:50%"></div>`;
+  if (shape === 'sloper')
+    return `<div class="swatchdot" style="background:${col};border-radius:50%"></div>`;
   return `<div class="swatchdot" style="background:${col}"></div>`;
 }
 
