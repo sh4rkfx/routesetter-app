@@ -24,3 +24,12 @@ export function setDrawerOpen(open: boolean, returnFocus?: HTMLElement): void {
     drawer.querySelector<HTMLElement>('#btnNew')?.focus({ preventScroll: true });
   if (!open && wasOpen) returnFocus?.focus({ preventScroll: true });
 }
+
+/**
+ * Umschalter-Zustand: data-Attribut (fürs CSS, wie bisher) + aria-pressed
+ * (für Screenreader — bisher erfuhren sie nicht, ob z. B. "Beta" an ist).
+ */
+export function setPressed(el: HTMLElement, on: boolean, key: 'on' | 'active' = 'on'): void {
+  el.dataset[key] = on ? '1' : '0';
+  el.setAttribute('aria-pressed', on ? 'true' : 'false');
+}

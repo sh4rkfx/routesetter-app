@@ -3,6 +3,7 @@
 import { COLORS, GRADES } from '../model/palette';
 import { compressPhoto, PhotoError } from './photo';
 import { toast } from './toast';
+import { setPressed } from '../util/panels';
 import type { App } from './app';
 
 function must<T extends HTMLElement>(id: string): T {
@@ -33,11 +34,12 @@ export function refreshMeta(app: App): void {
     b.className = 'sw';
     b.style.background = c.c;
     b.title = c.n;
-    b.dataset.active = i === r.color ? '1' : '0';
+    b.type = 'button';
+    b.setAttribute('aria-label', `Farbe ${c.n}`);
+    setPressed(b, i === r.color, 'active');
     b.onclick = () => {
       app.store.route.color = i;
-      sw.querySelectorAll<HTMLElement>('.sw').forEach((s) => (s.dataset.active = '0'));
-      b.dataset.active = '1';
+      sw.querySelectorAll<HTMLElement>('.sw').forEach((s) => setPressed(s, s === b, 'active'));
       app.touch();
       app.render();
     };
@@ -63,6 +65,18 @@ export function initMeta(app: App): void {
   name.oninput = () => (app.store.route.name = name.value);
   name.onchange = () => app.touch();
   initPhoto(app);
+  initOverflowHint(must<HTMLElement>('meta'));
+}
+
+/** Ausblend-Verlauf rechts, solange die Meta-Leiste weiter scrollbar ist. */
+function initOverflowHint(meta: HTMLElement): void {
+  const update = () => {
+    const more = meta.scrollLeft + meta.clientWidth < meta.scrollWidth - 4;
+    meta.dataset.more = more ? '1' : '0';
+  };
+  meta.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  update();
 }
 
 /** Neues/entferntes Foto ⇒ alter Maßstab bezieht sich aufs alte Bild. */

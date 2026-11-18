@@ -49,7 +49,12 @@ function hold(cx, cy, r, seed, grad) {
     fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>`;
 }
 
-function buildSvg() {
+/**
+ * maskable=true: randloser Hintergrund und Motiv auf 80 % verkleinert —
+ * Android schneidet maskierbare Icons auf Kreis/Squircle zu; die
+ * abgerundete Variante mit Rand ist nur für purpose "any" gedacht.
+ */
+function buildSvg({ maskable = false } = {}) {
   const grad = (id) => `
     <radialGradient id="${id}" cx="38%" cy="32%" r="75%">
       <stop offset="0" stop-color="${HI}"/><stop offset=".55" stop-color="${C}"/><stop offset="1" stop-color="${LO}"/>
@@ -57,7 +62,8 @@ function buildSvg() {
   // Kette bottom-left → top-right, alles innerhalb der Maskable-Safe-Zone
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>${grad('g1')}${grad('g2')}${grad('g3')}</defs>
-  <rect width="512" height="512" rx="115" fill="${BG}"/>
+  <rect width="512" height="512" rx="${maskable ? 0 : 115}" fill="${BG}"/>
+  <g transform="${maskable ? 'translate(51.2 51.2) scale(.8)' : ''}">
   <g fill="#fff" fill-opacity=".07">
     <circle cx="130" cy="150" r="7"/><circle cx="382" cy="330" r="7"/>
     <circle cx="150" cy="260" r="7"/><circle cx="360" cy="220" r="7"/>
@@ -67,6 +73,7 @@ function buildSvg() {
   ${hold(172, 382, 44, 7, 'g1')}
   ${hold(246, 268, 56, 21, 'g2')}
   ${hold(322, 158, 68, 42, 'g3')}
+  </g>
 </svg>`;
 }
 
@@ -76,6 +83,10 @@ const buf = Buffer.from(svg);
 const out = (f) => new URL(`../public/${f}`, import.meta.url).pathname;
 await sharp(buf).resize(512, 512).png().toFile(out('icon-512.png'));
 await sharp(buf).resize(192, 192).png().toFile(out('icon-192.png'));
+await sharp(Buffer.from(buildSvg({ maskable: true })))
+  .resize(512, 512)
+  .png()
+  .toFile(out('icon-maskable-512.png'));
 await sharp(buf)
   .resize(180, 180)
   .flatten({ background: BG })

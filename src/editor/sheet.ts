@@ -4,7 +4,7 @@ import type { HandSide, Hold } from '../model/hold';
 import { holdLabel, renumberBeta } from '../model/route';
 import { DEFAULT_HOLD_SIZE, SHAPES, SHDEF } from '../model/palette';
 import type { EditorContext } from './context';
-import { isOpen, setPanel } from '../util/panels';
+import { isOpen, setPanel, setPressed } from '../util/panels';
 
 export interface SheetController {
   open(hold: Hold): void;
@@ -31,12 +31,12 @@ export function initSheet(ctx: EditorContext): SheetController {
   function open(h: Hold): void {
     tag.textContent = holdLabel(ctx.route, h) + ' · ' + (h.kind === 'hand' ? 'Griff' : 'Tritt');
     sheet.querySelectorAll<HTMLElement>('#segKind button').forEach((b) => {
-      b.dataset.on = b.dataset.kind === h.kind ? '1' : '0';
+      setPressed(b, b.dataset.kind === h.kind);
     });
     buildShapeRow(h);
     size.value = String(h.size);
     sheet.querySelectorAll<HTMLElement>('#segHand button').forEach((b) => {
-      b.dataset.on = b.dataset.hand === (h.hand || '') ? '1' : '0';
+      setPressed(b, b.dataset.hand === (h.hand || ''));
     });
     role.value = h.role || '';
     setPanel(sheet, true);
@@ -55,7 +55,8 @@ export function initSheet(ctx: EditorContext): SheetController {
     for (const [val, lab] of SHAPES[h.kind]) {
       const b = document.createElement('button');
       b.textContent = lab;
-      b.dataset.on = h.shape === val ? '1' : '0';
+      b.type = 'button';
+      setPressed(b, h.shape === val);
       b.onclick = () => {
         h.shape = val;
         h.size = SHDEF[val] ?? h.size;
@@ -72,7 +73,8 @@ export function initSheet(ctx: EditorContext): SheetController {
       rot.className = 'mini';
       rot.id = 'shRotate';
       rot.title = 'Zugrichtung drehen (45°)';
-      rot.textContent = '⟳ Richtung';
+      rot.innerHTML =
+        '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Richtung</span>';
       rot.onclick = () => {
         h.dir = ((h.dir ?? 0) + 45) % 360;
         ctx.touch();

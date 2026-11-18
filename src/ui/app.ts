@@ -20,7 +20,7 @@ import { attachKeyboard } from './keyboard';
 import { initLibrary } from './library';
 import { initMeta, refreshMeta } from './meta';
 import { toast } from './toast';
-import { isOpen, setDrawerOpen } from '../util/panels';
+import { isOpen, setDrawerOpen, setPanel, setPressed } from '../util/panels';
 
 export interface AppStore {
   route: Route;
@@ -142,8 +142,13 @@ export function boot(): App {
 
   function sizeBoard(): void {
     const aspect = store.route.image ? store.route.imgAspect : DEFAULT_ASPECT;
-    const maxH = (document.querySelector('main') as HTMLElement).clientHeight - 32;
-    const maxW = $('stageScroll').clientWidth - 32;
+    // Innenabstände der Bühne reservieren Platz für Werkzeugleiste und
+    // Ansichts-Schalter (style.css) — das Brett darf nicht darunter liegen
+    const stage = $('stageScroll');
+    const cs = getComputedStyle(stage);
+    const px = (v: string) => parseFloat(v) || 0;
+    const maxH = stage.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom);
+    const maxW = stage.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight);
     let w = Math.min(maxW, 560);
     if (w * aspect > maxH) w = maxH / aspect;
     w = Math.max(240, w);
@@ -182,10 +187,13 @@ export function boot(): App {
         sheet.close();
         if (!store.betaOn) {
           store.betaOn = true;
-          $('vtBeta').dataset.on = '1';
+          setPressed($('vtBeta'), true);
           render();
         }
       }
+      showModeHint(
+        v.kind === 'beta' ? 'Griffe in Zugreihenfolge antippen · erneut tippen entfernt' : null,
+      );
     },
     get betaCounter() {
       return store.betaCounter;
@@ -241,7 +249,7 @@ export function boot(): App {
     r.holds = holds;
     store.betaCounter = renumberBeta(r);
     store.betaOn = true;
-    $('vtBeta').dataset.on = '1';
+    setPressed($('vtBeta'), true);
     touch();
     render();
     const msg = `Route vorgeschlagen · ${moves + 1} Züge für Font ${r.grade}`;
@@ -282,18 +290,18 @@ export function boot(): App {
   // View-Toggles
   $('vtBeta').onclick = (e) => {
     store.betaOn = !store.betaOn;
-    (e.currentTarget as HTMLElement).dataset.on = store.betaOn ? '1' : '0';
+    setPressed(e.currentTarget as HTMLElement, store.betaOn);
     render();
   };
   $('vtLabels').onclick = (e) => {
     store.labelsOn = !store.labelsOn;
-    (e.currentTarget as HTMLElement).dataset.on = store.labelsOn ? '1' : '0';
+    setPressed(e.currentTarget as HTMLElement, store.labelsOn);
     render();
   };
   // Check-Ansicht (M2): Grad-Check läuft immer, Zugweiten brauchen Maßstab
   $('vtCheck').onclick = (e) => {
     store.checkOn = !store.checkOn;
-    (e.currentTarget as HTMLElement).dataset.on = store.checkOn ? '1' : '0';
+    setPressed(e.currentTarget as HTMLElement, store.checkOn);
     if (store.checkOn) {
       if (cmPerUnit(store.route) == null)
         toast('Tipp: Maßstab setzen (Meta-Leiste) für Zugweiten in cm.');
@@ -303,6 +311,17 @@ export function boot(): App {
     }
     render();
   };
+
+  // Modus-Hinweis: erklärt, was ein Tipp im Beta-Werkzeug bewirkt
+  function showModeHint(text: string | null): void {
+    $('modeHintText').textContent = text ?? '';
+    setPanel($('modeHint'), text != null);
+  }
+  /** Zurück zum ersten Platzier-Werkzeug (Incut). */
+  function leaveBetaMode(): void {
+    $('toolbar').querySelector<HTMLButtonElement>('.tool')?.click();
+  }
+  $('modeHintDone').onclick = leaveBetaMode;
 
   // Kalibrier-Controller (ctx.calibTap/restore greifen erst zur Laufzeit zu)
   const calib: CalibController = initCalib(app);
@@ -337,6 +356,7 @@ export function boot(): App {
     deleteSelected: () => sheet.isOpen() && sheet.deleteSelected(),
     escape() {
       if (store.calibMode) calib.cancel();
+      else if (store.tool.kind === 'beta') leaveBetaMode();
       else if (isOpen($('drawer'))) setDrawerOpen(false, $('btnLibrary'));
       else if (sheet.isOpen()) sheet.close();
       else if (store.checkOn) $('vtCheck').click();

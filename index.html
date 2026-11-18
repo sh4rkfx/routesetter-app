@@ -14,32 +14,33 @@
   <div class="brand"><b>Set<span>line</span></b></div>
   <input id="routeName" value="Neue Route" aria-label="Routenname" spellcheck="false">
   <div class="spacer"></div>
-  <button class="hbtn" id="btnGen" title="Route vorschlagen"><svg class="i" viewBox="0 0 24 24"><path d="M5 3v4M3 5h4M6 17v4M4 19h4M13 3l2.5 6.5L22 12l-6.5 2.5L13 21l-2.5-6.5L4 12l6.5-2.5z"/></svg>Seed</button>
-  <button class="hbtn icon" id="btnExport" title="Als Bild exportieren"><svg class="i" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
-  <button class="hbtn icon" id="btnSave" title="Speichern"><svg class="i" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8"/></svg></button>
-  <button class="hbtn icon" id="btnLibrary" title="Meine Routen"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <button class="hbtn" id="btnGen" title="Route vorschlagen (offline, nach Grad/Winkel)" aria-label="Route vorschlagen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v4M3 5h4M6 17v4M4 19h4M13 3l2.5 6.5L22 12l-6.5 2.5L13 21l-2.5-6.5L4 12l6.5-2.5z"/></svg><span class="lbl">Seed</span></button>
+  <button class="hbtn icon" id="btnExport" title="Als Bild exportieren/teilen" aria-label="Als Bild exportieren"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
+  <button class="hbtn icon" id="btnSave" title="Speichern (Strg+S)" aria-label="Speichern"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2zM17 21v-8H7v8M7 3v5h8"/></svg></button>
+  <button class="hbtn icon" id="btnLibrary" title="Meine Routen" aria-label="Meine Routen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
 
-<div class="meta">
-  <label>Grad</label>
+<div class="meta" id="meta">
+  <label for="mGrade">Grad</label>
   <select id="mGrade"></select>
-  <label>Stil</label>
+  <label for="mStyle">Stil</label>
   <select id="mStyle">
     <option>statisch</option><option>dynamisch</option><option>technisch</option>
     <option>kraftig</option><option>koordinativ</option><option>Slab-Balance</option>
   </select>
-  <label>Wand</label>
+  <label for="mAngle">Wand</label>
   <select id="mAngle">
     <option value="0">0° Vertikale</option><option value="10">10° leicht</option>
     <option value="25">25° Überhang</option><option value="40">40° steil</option>
     <option value="-5">Platte</option>
   </select>
-  <label>Farbe</label>
-  <div class="swatches" id="swatches"></div>
-  <button class="mini" id="btnPhoto">Foto</button>
+  <label id="lblColor">Farbe</label>
+  <div class="swatches" id="swatches" role="group" aria-labelledby="lblColor"></div>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="mini" id="btnPhoto" title="Wandfoto aufnehmen oder wählen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>Foto</button>
   <input type="file" id="filePhoto" accept="image/*" class="hidden">
-  <button class="mini" id="btnClearPhoto" title="Foto entfernen">✕ Foto</button>
-  <button class="mini" id="btnCalib" title="Zwei Punkte mit bekanntem Abstand tippen → cm-Skala">Maßstab</button>
+  <button class="mini" id="btnClearPhoto" title="Foto entfernen (Griffe bleiben)" aria-label="Foto entfernen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>Foto</button>
+  <button class="mini" id="btnCalib" title="Zwei Punkte mit bekanntem Abstand tippen → cm-Skala"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></svg>Maßstab</button>
 </div>
 
 <main>
@@ -64,16 +65,23 @@
     <input type="number" id="calibCm" min="1" max="2000" step="1" value="100" aria-label="Abstand in cm">
     <span class="cap">cm</span>
     <button class="mini" id="calibApply" disabled>Übernehmen</button>
-    <button class="mini" id="calibRemove">✕ Entfernen</button>
+    <button class="mini" id="calibRemove">Entfernen</button>
     <button class="mini" id="calibCancel">Abbrechen</button>
   </div>
 
+  <!-- Modus-Hinweis (Beta-Werkzeug): erklärt, was ein Tipp jetzt bewirkt -->
+  <div class="calibbar" id="modeHint" role="status" inert>
+    <span class="hint-dot" aria-hidden="true"></span>
+    <span id="modeHintText"></span>
+    <button class="mini" id="modeHintDone">Fertig</button>
+  </div>
+
   <div class="viewtoggles">
-    <button class="vt" id="vtUndo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled>↩</button>
-    <button class="vt" id="vtRedo" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen" disabled>↪</button>
-    <button class="vt" id="vtBeta" data-on="0">Beta</button>
-    <button class="vt" id="vtLabels" data-on="1">Labels</button>
-    <button class="vt" id="vtCheck" data-on="0" title="Zugweiten + Reach-Check (braucht Maßstab)">Check</button>
+    <button class="vt" id="vtUndo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="vt" id="vtRedo" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen" disabled><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <button class="vt" id="vtBeta" data-on="0" aria-pressed="false" title="Beta-Linien ein/aus">Beta</button>
+    <button class="vt" id="vtLabels" data-on="1" aria-pressed="true" title="Griff-Labels ein/aus">Labels</button>
+    <button class="vt" id="vtCheck" data-on="0" aria-pressed="false" title="Zugweiten, Reach- und Grad-Check">Check</button>
   </div>
 
   <!-- Check-Ergebnis (M2): liegt im DOM vor dem Griff-Sheet, damit das
@@ -118,8 +126,8 @@
 <!-- library drawer -->
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer" aria-label="Meine Routen" inert>
-  <h3><svg class="i" viewBox="0 0 24 24" style="stroke:var(--route)"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Meine Routen
-    <button class="hbtn icon" id="btnNew" style="margin-left:auto" title="Neue Route">＋</button></h3>
+  <h3><svg class="i" viewBox="0 0 24 24" style="stroke:var(--route)" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg> Meine Routen
+    <button class="hbtn icon" id="btnNew" style="margin-left:auto" title="Neue Route" aria-label="Neue Route"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button></h3>
   <div class="rlist" id="rlist"></div>
   <div class="foot">
     <div class="backup-row">
