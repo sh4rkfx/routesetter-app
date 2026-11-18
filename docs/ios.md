@@ -1,8 +1,9 @@
 # Setline → App Store (M6b)
 
-Die Capacitor-Hülle ist vorbereitet: Xcode-Projekt unter `ios/`, App-Icons und
-Splash-Screens liegen im Asset-Katalog, Exporte laufen nativ über das
-Share-Sheet, Service Worker/Install-Button sind in der Shell deaktiviert.
+Die Capacitor-8-Hülle ist vorbereitet: Xcode-Projekt unter `ios/` (Swift Package
+Manager — kein CocoaPods nötig), App-Icons und Splash-Screens im Asset-Katalog,
+Zweckbeschreibungen für Kamera/Fotos in der `Info.plist`, Exporte laufen nativ
+über das Share-Sheet, Service Worker/Install-Button sind in der Shell deaktiviert.
 Was bleibt, sind die Schritte, die nur mit Xcode + Apple-Konto gehen.
 
 ## Einmalige Voraussetzungen (dein Mac)
@@ -12,13 +13,14 @@ Was bleibt, sind die Schritte, die nur mit Xcode + Apple-Konto gehen.
    sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
    sudo xcodebuild -license accept
    ```
-2. **CocoaPods**: `brew install cocoapods` (oder `sudo gem install cocoapods`).
+2. **Node 24** im Projektordner: `nvm use` (liest `.nvmrc`). Capacitor 8 braucht
+   Node ≥ 22.
 
 ## Build & lokaler Test
 
 ```bash
 npm install
-npm run native:sync   # baut dist/ und synct nach ios/ (inkl. pod install)
+npm run native:sync   # baut dist/ und synct nach ios/
 npm run native:open   # öffnet das Projekt in Xcode
 ```
 
@@ -66,6 +68,5 @@ npm run native:sync
 Icon/Splash ändern sich in `tools/make-icons.mjs`:
 
 ```bash
-npm run icons                              # public/ + resources/
-npx @capacitor/assets generate --ios       # Asset-Katalog in ios/
+npm run icons     # public/ + resources/ + Asset-Katalog in ios/
 ```
