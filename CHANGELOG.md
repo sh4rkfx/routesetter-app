@@ -6,6 +6,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 
 ## [Unreleased]
 
+## [0.9.1] — 2026-12-04
+
 ### Sicherheit
 - Entwicklungswerkzeuge mit gemeldeten Sicherheitslücken aktualisiert: `cross-spawn` 7.1.2,
   `terser` 5.51.4 und `tar` 8.1.2. Die App selbst war nicht betroffen.
