@@ -1,5 +1,10 @@
 # Changelog
 
+## Hosting-Vorbereitung (2026-12-04)
+- `wrangler.jsonc` und `public/_headers` für Cloudflare (nur statische Dateien),
+  Anleitung in [docs/deploy.md](docs/deploy.md).
+- CI: `actions/checkout` und `actions/setup-node` auf v7 (Node-20-Warnung).
+
 ## Wartungs-Update (2026-11-18) — Toolchain, Robustheit, UI
 
 ### Toolchain & Sicherheit

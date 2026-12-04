@@ -1,0 +1,12 @@
+# Response-Header für das Hosting (Cloudflare, siehe docs/deploy.md).
+# Alles ohne eigene Regel wird bei jedem Aufruf neu geprüft, wichtig für sw.js
+# und index.html, damit Updates ankommen.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex
+
+# Dateinamen mit Inhalts-Hash ändern sich bei jeder neuen Version.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

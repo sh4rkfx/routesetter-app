@@ -41,8 +41,9 @@ ios/          Capacitor-8-Hülle (siehe docs/ios.md)
 
 ## Hosting & Installation (PWA)
 
-1. `npm run build`, dann `dist/` auf einen Static-Host legen (Netlify, GitHub Pages,
-   Cloudflare Pages, eigener Webspace). HTTPS ist Pflicht für den Service Worker.
+1. Eingerichtet ist Cloudflare mit Auto-Deploy bei Push: Anleitung in
+   [docs/deploy.md](docs/deploy.md). Jeder andere Static-Host für `dist/` geht auch.
+   HTTPS ist Pflicht für den Service Worker.
 2. Seite am Handy öffnen → Browser-Menü → **„Zum Startbildschirm hinzufügen"**.
 3. Einmal mit Netz laden — danach läuft alles offline, inkl. gespeicherter Routen.
 
