@@ -70,3 +70,9 @@ Icon/Splash ändern sich in `tools/make-icons.mjs`:
 ```bash
 npm run icons     # public/ + resources/ + Asset-Katalog in ios/
 ```
+
+## Prozessor des Macs
+
+Die installierte Xcode-Version muss zum Mac passen. Xcode-Versionen, die nur für Apple
+Silicon gebaut sind, laufen auf einem Intel-Mac nicht („Bad CPU type“). Dann eine Version
+verwenden, die Intel noch unterstützt, und mit `sudo xcode-select -s <Pfad>` auswählen.
