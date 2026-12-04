@@ -6,6 +6,12 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 
 ## [Unreleased]
 
+### Sicherheit
+- Entwicklungswerkzeuge mit gemeldeten Sicherheitslücken aktualisiert: `cross-spawn` 7.1.2,
+  `terser` 5.51.4 und `tar` 8.1.2. Die App selbst war nicht betroffen.
+- `tar` 8 wird für `@capacitor/cli` per `overrides` erzwungen, weil Capacitor noch Version 7
+  verlangt. Der Eintrag kann weg, sobald Capacitor selbst `tar` ab 8.0.2 nutzt.
+
 ## [0.9.0] — 2026-12-04
 
 Erste versionierte Ausgabe. Enthält alle unten beschriebenen Meilensteine.
