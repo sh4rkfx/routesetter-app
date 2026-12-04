@@ -15,7 +15,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run check # Lint + Format + Typecheck + Tests
+      - run: npm run check # Lint + Format + Typecheck + Tests mit Abdeckung
       - run: npm run build
       # NFR-01: Der Build-Output darf keine externen Laufzeit-Requests stellen.
       # Einzige erlaubte Fundstellen: SVG-Namespace und Workbox-Doku-Link in
@@ -25,3 +25,19 @@ jobs:
           found=$(grep -RhoE "https?://[a-zA-Z0-9./_-]+" dist --include="*.js" --include="*.html" --include="*.webmanifest" \
             | grep -vE "^https?://www\.w3\.org/|^https://bit\.ly/wb-precache$" | sort -u || true)
           if [ -n "$found" ]; then echo "Externe URLs gefunden:"; echo "$found"; exit 1; fi
+
+  e2e:
+    runs-on: ubuntu-latest # bringt Google Chrome mit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/

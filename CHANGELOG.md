@@ -1,11 +1,27 @@
 # Changelog
 
-## Hosting-Vorbereitung (2026-12-04)
-- `wrangler.jsonc` und `public/_headers` für Cloudflare (nur statische Dateien),
-  Anleitung in [docs/deploy.md](docs/deploy.md).
-- CI: `actions/checkout` und `actions/setup-node` auf v7 (Node-20-Warnung).
+Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionen
+[Semantic Versioning](https://semver.org/lang/de/). Neues kommt unter „Unreleased“;
+`npm version` macht daraus den Abschnitt der neuen Version.
 
-## Wartungs-Update (2026-11-18) — Toolchain, Robustheit, UI
+## [Unreleased]
+
+## [0.9.0] — 2026-12-04
+
+Erste versionierte Ausgabe. Enthält alle unten beschriebenen Meilensteine.
+
+### Neu
+- Versionierung: Version und Commit stehen unten in der Bibliothek; `npm version`
+  pflegt Changelog, iOS-Versionsnummer und Git-Tag, ein Tag erzeugt ein GitHub-Release.
+- Browser-Tests (Playwright, Desktop und Handy-Format) inklusive Offline-Start;
+  Abdeckungs-Untergrenzen für die Unit-Tests.
+- Hosting auf Cloudflare vorbereitet ([docs/deploy.md](docs/deploy.md)).
+- CI: `actions/checkout` und `actions/setup-node` auf v7.
+
+### Behoben
+- Handy: „JSON importieren“ war in der Bibliothek abgeschnitten.
+
+## Vor der Versionierung: Wartungs-Update (2026-11-18) — Toolchain, Robustheit, UI
 
 ### Toolchain & Sicherheit
 - **Node 24 LTS** (`.nvmrc`, `engines >=22.12`) statt des seit 04/2025 nicht mehr

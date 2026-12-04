@@ -724,8 +724,13 @@ input[type='range'] {
   color: var(--dim);
   font-size: 11.5px;
 }
+.appversion {
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
 .drawer .backup-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
 }

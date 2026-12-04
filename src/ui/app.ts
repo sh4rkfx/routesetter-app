@@ -20,6 +20,7 @@ import { attachKeyboard } from './keyboard';
 import { initLibrary } from './library';
 import { initMeta, refreshMeta } from './meta';
 import { toast } from './toast';
+import { showVersion } from './version';
 import { isOpen, setDrawerOpen, setPanel, setPressed } from '../util/panels';
 
 export interface AppStore {
@@ -375,6 +376,7 @@ export function boot(): App {
   render();
   history.reset(store.route);
   updateUndoUI();
+  showVersion();
   void draft.restore();
   window.addEventListener('resize', sizeBoard);
   // Ungespeicherte Änderungen schützen (FR-DATA-03)

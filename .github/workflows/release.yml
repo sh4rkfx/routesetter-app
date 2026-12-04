@@ -1,0 +1,29 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: node tools/release.mjs check-tag "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:e2e # baut dabei dist/
+      - run: node tools/release.mjs notes > "$RUNNER_TEMP/notes.md"
+      - run: cd dist && zip -qr "$RUNNER_TEMP/setline-$GITHUB_REF_NAME-web.zip" .
+      - run: >
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/setline-$GITHUB_REF_NAME-web.zip"
+          --title "Setline $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
