@@ -125,3 +125,14 @@ test('Bibliothek: Version sichtbar, kein Knopf abgeschnitten', async ({ page }) 
     await expect(button).toBeInViewport({ ratio: 1 });
   }
 });
+
+// Fokus oder scrollIntoView auf ein Element im noch einfahrenden Panel hat den
+// Arbeitsbereich dauerhaft verschoben ("overflow: hidden" ist per Skript scrollbar).
+test('einfahrendes Griff-Panel verschiebt die Wand nicht', async ({ page }) => {
+  const top = (await boardBox(page)).y;
+  await tapBoard(page, 0.4, 0.4);
+  await page.evaluate(() => document.querySelector('#shClose')!.scrollIntoView({ block: 'end' }));
+  await page.locator('#shClose').click();
+  await expect.poll(() => page.evaluate(() => document.querySelector('main')!.scrollTop)).toBe(0);
+  expect((await boardBox(page)).y).toBeCloseTo(top, 0);
+});

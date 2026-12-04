@@ -209,7 +209,10 @@ select,
 main {
   flex: 1;
   position: relative;
+  /* clip statt hidden: "hidden" ließe sich durch Fokus/scrollIntoView auf ein
+     einfahrendes Panel verschieben. hidden bleibt als Rückfall für Safari < 16. */
   overflow: hidden;
+  overflow: clip;
   background: radial-gradient(120% 90% at 50% 0%, #1c2027, #101317);
 }
 /* Innenabstände reservieren Platz für Werkzeugleiste (links) und

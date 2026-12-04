@@ -20,6 +20,7 @@ Erste versionierte Ausgabe. Enthält alle unten beschriebenen Meilensteine.
 
 ### Behoben
 - Handy: „JSON importieren“ war in der Bibliothek abgeschnitten.
+- Der Arbeitsbereich konnte sich beim Einfahren eines Panels dauerhaft verschieben.
 
 ## Vor der Versionierung: Wartungs-Update (2026-11-18) — Toolchain, Robustheit, UI
 
