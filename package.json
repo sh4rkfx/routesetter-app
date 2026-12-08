@@ -1,6 +1,6 @@
 {
   "name": "setline",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "description": "Offline-Routensetzer: Wandfoto überlagern, Griffe setzen, Beta planen, als Bild teilen.",
   "type": "module",

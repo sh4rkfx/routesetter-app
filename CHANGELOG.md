@@ -6,6 +6,8 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-08
+
 ### Neu
 - Wand zoomen und verschieben (FR-EDIT-10): zwei Finger spreizen, Trackpad, Strg/⌘ +
   Mausrad oder Tasten + − 0; ein Finger verschiebt die gezoomte Wand. Der Knopf
