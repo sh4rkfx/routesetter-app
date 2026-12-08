@@ -135,7 +135,7 @@ Priorisiert, gruppiert nach Fähigkeit. Format: *Als [Nutzer] will ich [Fähigke
 | FR-EDIT-07 | P0 | 8 wählbare Grad-Farben; Umfärben aller Griffe live | ✅ |
 | FR-EDIT-08 | P1 | Sidepull zeigt Zugrichtung; Richtung drehbar | ⬜ (Richtung fix) |
 | FR-EDIT-09 | P1 | Undo/Redo (mind. 20 Schritte) | ⬜ |
-| FR-EDIT-10 | P2 | Zoom/Pan auf großem Foto | ⬜ |
+| FR-EDIT-10 | P2 | Zoom/Pan auf großem Foto | ✅ |
 
 ### 7.3 Beta
 | ID | Prio | Requirement | Status |

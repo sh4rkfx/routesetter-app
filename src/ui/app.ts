@@ -10,6 +10,7 @@ import { History } from '../editor/history';
 import { attachPointer, highlightSel } from '../editor/pointer';
 import { initSheet, type SheetController } from '../editor/sheet';
 import { buildToolbar } from '../editor/tools';
+import { ZOOM_STEP, initZoom } from '../editor/zoom';
 import { seedHolds } from '../generator/seed';
 import { dbPut, storageErrorMessage } from '../storage/db';
 import { ensurePersistentStorage } from '../storage/persist';
@@ -67,6 +68,11 @@ export function boot(): App {
 
   const svg = $('overlay') as unknown as SVGSVGElement;
   const wallImg = $<HTMLImageElement>('wallImg');
+  // Zoom/Pan (FR-EDIT-10): nur Ansicht, wird nicht gespeichert
+  const zoom = initZoom($('board'), (zoomed) => {
+    $('vtFit').hidden = !zoomed;
+  });
+  let boardSize = '';
 
   function render(): void {
     renderOverlay(svg, store.route, {
@@ -160,6 +166,10 @@ export function boot(): App {
     // (verletzt FR-WALL-04). Explizite Höhe aus dem Seitenverhältnis;
     // mit Foto identisch zur natürlichen img-Höhe.
     board.style.height = Math.round(w * aspect) + 'px';
+    // Neue Brettgröße (Drehen, anderes Foto) ⇒ Ausschnitt passt nicht mehr
+    const next = `${board.style.width}x${board.style.height}`;
+    if (next !== boardSize) zoom.reset();
+    boardSize = next;
   }
 
   // Editor-Anbindung über schmalen Kontext (sheet/calib direkt danach erzeugt)
@@ -224,6 +234,7 @@ export function boot(): App {
         ...r.holds.filter((h) => h.beta != null).map((h) => h.beta as number),
       );
       refreshMeta(app);
+      zoom.reset();
       applyPhoto();
       sheet.close();
       render();
@@ -286,6 +297,7 @@ export function boot(): App {
 
   // Undo/Redo-Buttons; Tastatur siehe attachKeyboard unten
   $('vtUndo').onclick = undo;
+  $('vtFit').onclick = () => zoom.reset();
   $('vtRedo').onclick = redo;
 
   // View-Toggles
@@ -355,6 +367,10 @@ export function boot(): App {
       return true;
     },
     deleteSelected: () => sheet.isOpen() && sheet.deleteSelected(),
+    zoom(dir) {
+      if (dir === 0) zoom.reset();
+      else zoom.zoomBy(dir > 0 ? ZOOM_STEP : 1 / ZOOM_STEP);
+    },
     escape() {
       if (store.calibMode) calib.cancel();
       else if (store.tool.kind === 'beta') leaveBetaMode();
@@ -370,7 +386,7 @@ export function boot(): App {
   initMeta(app);
   refreshMeta(app);
   buildToolbar($('toolbar'), ctx);
-  attachPointer(svg, ctx);
+  attachPointer(svg, ctx, zoom);
   initLibrary(app);
   applyPhoto();
   render();

@@ -6,6 +6,16 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 
 ## [Unreleased]
 
+### Neu
+- Wand zoomen und verschieben (FR-EDIT-10): zwei Finger spreizen, Trackpad, Strg/⌘ +
+  Mausrad oder Tasten + − 0; ein Finger verschiebt die gezoomte Wand. Der Knopf
+  „Ganze Wand“ erscheint nur gezoomt. Die Ansicht wird nicht gespeichert.
+
+### Geändert
+- Ein Griff erscheint jetzt beim Loslassen statt beim Aufsetzen des Fingers, damit eine
+  Zoom-Geste keinen Griff setzt. Ebenso wirken Tipps im Beta- und Kalibrier-Modus erst
+  beim Loslassen.
+
 ## [0.9.1] — 2026-12-04
 
 ### Sicherheit

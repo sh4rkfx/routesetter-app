@@ -1,5 +1,9 @@
 // Pointer-Logik: Tippen platziert, Ziehen verschiebt, Griff antippen wählt aus
-// (FR-EDIT-01/02). Koordinaten via getScreenCTM().inverse() → normalisiert 0–1.
+// (FR-EDIT-01/02); zwei Finger zoomen, ein Finger verschiebt die gezoomte
+// Wand (FR-EDIT-10). Koordinaten via getScreenCTM().inverse() → normalisiert 0–1.
+//
+// Ein Tipp auf freie Fläche wirkt erst beim Loslassen: sonst setzte der
+// erste Finger jeder Zoom-Geste einen Griff.
 import type { Hold } from '../model/hold';
 import type { Route } from '../model/route';
 import { uid } from '../model/route';
@@ -8,6 +12,8 @@ import { viewBoxOf } from '../render/engine';
 import { clamp } from '../util/math';
 import { toggleBeta } from './beta';
 import type { EditorContext } from './context';
+import { isZoomed, panBy, pinchView, type Pt, type View } from './view';
+import type { ZoomController } from './zoom';
 
 /** Client-Koordinaten → normalisierte Board-Position (0–1). */
 export function clientToNorm(
@@ -15,14 +21,14 @@ export function clientToNorm(
   route: Route,
   e: { clientX: number; clientY: number },
 ): { nx: number; ny: number } {
-  const pt = svg.createSVGPoint();
-  pt.x = e.clientX;
-  pt.y = e.clientY;
-  const m = svg.getScreenCTM();
-  if (!m) return { nx: 0, ny: 0 };
-  const p = pt.matrixTransform(m.inverse());
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return { nx: 0, ny: 0 };
+  // Inverse Matrix direkt anwenden (enthält auch den CSS-Zoom des Bretts)
+  const m = ctm.inverse();
+  const x = m.a * e.clientX + m.c * e.clientY + m.e;
+  const y = m.b * e.clientX + m.d * e.clientY + m.f;
   const vb = viewBoxOf(route);
-  return { nx: clamp(p.x / vb.w, 0, 1), ny: clamp(p.y / vb.h, 0, 1) };
+  return { nx: clamp(x / vb.w, 0, 1), ny: clamp(y / vb.h, 0, 1) };
 }
 
 /** Auswahl-Halo aktualisieren, ohne das Overlay neu zu zeichnen. */
@@ -36,6 +42,7 @@ export function highlightSel(svg: SVGSVGElement, selId: string | null): void {
 export const DRAG_THRESHOLD_PX = 6;
 
 interface DragState {
+  kind: 'drag';
   h: Hold;
   pointerId: number;
   /** Startpunkt des Zeigers (Client-px) für die Schwelle */
@@ -44,14 +51,43 @@ interface DragState {
   /** Abstand Zeiger ↔ Griffmitte (normalisiert): Griff springt nicht unter den Finger */
   offX: number;
   offY: number;
-  /** Ausgangsposition für pointercancel */
+  /** Ausgangsposition für Abbruch */
   startX: number;
   startY: number;
   moved: boolean;
 }
 
-export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
-  let drag: DragState | null = null;
+/** Tipp, der beim Loslassen wirkt; Bewegung macht daraus (gezoomt) ein Verschieben. */
+interface TapState {
+  kind: 'tap';
+  pointerId: number;
+  cx: number;
+  cy: number;
+  run: (() => void) | null;
+}
+
+interface PanState {
+  kind: 'pan';
+  pointerId: number;
+  x: number;
+  y: number;
+}
+
+interface PinchState {
+  kind: 'pinch';
+  ids: [number, number];
+  a0: Pt;
+  b0: Pt;
+  start: View;
+  origin: Pt;
+}
+
+type Gesture = DragState | TapState | PanState | PinchState;
+
+export function attachPointer(svg: SVGSVGElement, ctx: EditorContext, zoom?: ZoomController): void {
+  let g: Gesture | null = null;
+  /** Aktive Zeiger (Client-px) für Zwei-Finger-Gesten */
+  const pointers = new Map<number, Pt>();
   let frame = 0;
 
   // Rendern pro Frame bündeln — pointermove feuert auf 120-Hz-Displays
@@ -65,45 +101,100 @@ export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
     });
   }
 
-  function endDrag(commit: boolean): void {
-    if (!drag) return;
-    const d = drag;
-    drag = null;
+  function endDrag(d: DragState, commit: boolean): void {
     if (commit) {
       if (d.moved) ctx.touch();
     } else if (d.moved) {
-      // Geste vom System abgebrochen ⇒ Griff zurück an den Start
+      // Geste vom System oder durch zweiten Finger abgebrochen ⇒ Griff zurück
       d.h.nx = d.startX;
       d.h.ny = d.startY;
       scheduleRender();
     }
   }
 
-  svg.addEventListener('pointerdown', (e) => {
-    // Nur Hauptzeiger/linke Maustaste: zweiter Finger oder Rechtsklick
-    // platzierten bisher ungewollt Griffe
-    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  /** Alles, was ein Tipp auf `e` bewirken würde (läuft erst beim Loslassen). */
+  function tapAction(e: PointerEvent): (() => void) | null {
+    const at = { clientX: e.clientX, clientY: e.clientY };
     // Kalibrier-Modus: jeder Tap setzt einen Messpunkt (FR-WALL-06)
-    if (ctx.mode === 'calib') {
-      ctx.calibTap(clientToNorm(svg, ctx.route, e));
-      return;
-    }
+    if (ctx.mode === 'calib') return () => ctx.calibTap(clientToNorm(svg, ctx.route, at));
     const hit = (e.target as Element).closest('.hold-hit') as SVGElement | null;
+    const tool = ctx.tool;
     if (hit) {
+      // Beta-Modus: Tipp weist Reihenfolge zu / entfernt sie (FR-BETA-04)
       const h = ctx.route.holds.find((x) => x.id === hit.dataset.id);
-      if (!h) return;
-      // Beta-Modus: Tipp weist Reihenfolge zu / entfernt sie (FR-BETA-04);
-      // kein Sheet, kein Drag — Positionen bleiben unangetastet
-      if (ctx.tool.kind === 'beta') {
+      if (!h) return null;
+      return () => {
         ctx.betaCounter = toggleBeta(ctx.route, h, ctx.betaCounter);
         ctx.touch();
         ctx.render();
-        return;
-      }
+      };
+    }
+    if (tool.kind === 'beta') return null;
+    const { kind, shape } = tool;
+    // Tippen auf leere Fläche: Griff/Tritt des aktiven Werkzeugs platzieren
+    return () => {
+      const { nx, ny } = clientToNorm(svg, ctx.route, at);
+      const h: Hold = {
+        id: uid(),
+        kind,
+        shape,
+        nx,
+        ny,
+        size: SHDEF[shape] ?? DEFAULT_HOLD_SIZE,
+        role: '',
+        beta: null,
+        hand: '',
+      };
+      ctx.route.holds.push(h);
+      ctx.selId = h.id;
+      ctx.touch();
+      ctx.render();
+      ctx.openSheet(h);
+    };
+  }
+
+  function startPinch(): void {
+    if (!zoom) return;
+    if (g?.kind === 'drag') endDrag(g, false);
+    const [first, second] = [...pointers];
+    if (!first || !second) return;
+    const [ia, pa] = first;
+    const [ib, pb] = second;
+    const o = zoom.origin();
+    g = {
+      kind: 'pinch',
+      ids: [ia, ib],
+      a0: { x: pa.x - o.x, y: pa.y - o.y },
+      b0: { x: pb.x - o.x, y: pb.y - o.y },
+      start: { ...zoom.view },
+      origin: o,
+    };
+  }
+
+  svg.addEventListener('pointerdown', (e) => {
+    // Rechtsklick/Mitteltaste platzierten bisher ungewollt Griffe
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      svg.setPointerCapture(e.pointerId);
+    } catch {
+      // z. B. synthetische Events ohne aktiven Zeiger
+    }
+    if (pointers.size === 2) {
+      startPinch();
+      return;
+    }
+    if (pointers.size > 2 || g) return;
+
+    const hit = (e.target as Element).closest('.hold-hit') as SVGElement | null;
+    if (hit && ctx.mode !== 'calib' && ctx.tool.kind !== 'beta') {
+      const h = ctx.route.holds.find((x) => x.id === hit.dataset.id);
+      if (!h) return;
       ctx.selId = h.id;
       ctx.openSheet(h);
       const p = clientToNorm(svg, ctx.route, e);
-      drag = {
+      g = {
+        kind: 'drag',
         h,
         pointerId: e.pointerId,
         cx: e.clientX,
@@ -114,52 +205,79 @@ export function attachPointer(svg: SVGSVGElement, ctx: EditorContext): void {
         startY: h.ny,
         moved: false,
       };
-      try {
-        svg.setPointerCapture(e.pointerId);
-      } catch {
-        // z. B. synthetische Events ohne aktiven Zeiger
-      }
       highlightSel(svg, ctx.selId);
-    } else {
-      // Tippen auf leere Fläche: Griff/Tritt des aktiven Werkzeugs platzieren
-      const tool = ctx.tool;
-      if (tool.kind === 'beta') return;
-      const { nx, ny } = clientToNorm(svg, ctx.route, e);
-      const h: Hold = {
-        id: uid(),
-        kind: tool.kind,
-        shape: tool.shape,
-        nx,
-        ny,
-        size: SHDEF[tool.shape] ?? DEFAULT_HOLD_SIZE,
-        role: '',
-        beta: null,
-        hand: '',
-      };
-      ctx.route.holds.push(h);
-      ctx.selId = h.id;
-      ctx.touch();
-      ctx.render();
-      ctx.openSheet(h);
+      return;
     }
+    g = { kind: 'tap', pointerId: e.pointerId, cx: e.clientX, cy: e.clientY, run: tapAction(e) };
   });
 
   svg.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    if (!drag.moved && Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) < DRAG_THRESHOLD_PX)
-      return; // Antippen bleibt Antippen — kein stilles Verrutschen
-    drag.moved = true;
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!g) return;
+
+    if (g.kind === 'pinch') {
+      const a = pointers.get(g.ids[0]);
+      const b = pointers.get(g.ids[1]);
+      if (!a || !b || !zoom) return;
+      const o = g.origin;
+      const { w, h } = zoom.size();
+      zoom.set(
+        pinchView(
+          g.start,
+          g.a0,
+          g.b0,
+          { x: a.x - o.x, y: a.y - o.y },
+          { x: b.x - o.x, y: b.y - o.y },
+          w,
+          h,
+        ),
+      );
+      return;
+    }
+    if (e.pointerId !== g.pointerId) return;
+
+    if (g.kind === 'pan') {
+      if (zoom) {
+        const { w, h } = zoom.size();
+        zoom.set(panBy(zoom.view, e.clientX - g.x, e.clientY - g.y, w, h));
+      }
+      g.x = e.clientX;
+      g.y = e.clientY;
+      return;
+    }
+    const far = Math.hypot(e.clientX - g.cx, e.clientY - g.cy) >= DRAG_THRESHOLD_PX;
+    if (g.kind === 'tap') {
+      // Ungezoomt bleibt ein verwackelter Tipp ein Tipp (wie bisher);
+      // gezoomt wird daraus ein Verschieben der Wand
+      if (far && zoom && isZoomed(zoom.view))
+        g = { kind: 'pan', pointerId: e.pointerId, x: g.cx, y: g.cy };
+      return;
+    }
+    if (!g.moved && !far) return; // Antippen bleibt Antippen — kein stilles Verrutschen
+    g.moved = true;
     const p = clientToNorm(svg, ctx.route, e);
-    drag.h.nx = clamp(p.nx + drag.offX, 0, 1);
-    drag.h.ny = clamp(p.ny + drag.offY, 0, 1);
+    g.h.nx = clamp(p.nx + g.offX, 0, 1);
+    g.h.ny = clamp(p.ny + g.offY, 0, 1);
     scheduleRender();
   });
 
-  svg.addEventListener('pointerup', (e) => {
-    if (drag && e.pointerId === drag.pointerId) endDrag(true);
-  });
+  function release(e: PointerEvent, commit: boolean): void {
+    if (!pointers.delete(e.pointerId)) return;
+    if (!g) return;
+    if (g.kind === 'pinch') {
+      // Verbleibender Finger tut bis zum Loslassen nichts (kein Griff aus Versehen)
+      if (g.ids.includes(e.pointerId) && pointers.size === 0) g = null;
+      return;
+    }
+    if (e.pointerId !== g.pointerId) return;
+    const done = g;
+    g = null;
+    if (done.kind === 'drag') endDrag(done, commit);
+    else if (done.kind === 'tap' && commit) done.run?.();
+  }
+
+  svg.addEventListener('pointerup', (e) => release(e, true));
   // iOS/Android brechen Gesten ab (Systemgeste, Anruf, Scroll-Übernahme)
-  svg.addEventListener('pointercancel', (e) => {
-    if (drag && e.pointerId === drag.pointerId) endDrag(false);
-  });
+  svg.addEventListener('pointercancel', (e) => release(e, false));
 }

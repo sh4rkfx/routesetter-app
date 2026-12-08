@@ -221,7 +221,10 @@ main {
 #stageScroll {
   position: absolute;
   inset: 0;
-  overflow: auto;
+  /* Das gezoomte Brett ragt über seinen Rahmen hinaus (FR-EDIT-10) und
+     darf dabei keine Scrollbalken erzeugen; clip wie bei main. */
+  overflow: hidden;
+  overflow: clip;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -235,6 +238,10 @@ main {
   background: #191c21;
   touch-action: none;
   max-width: 100%;
+  transform-origin: 0 0;
+}
+#board[data-zoomed='1'] {
+  border-radius: 0;
 }
 #wallImg {
   display: block;
@@ -431,6 +438,9 @@ main:has(#modeHint[data-open='1']) .viewtoggles {
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
+}
+.vt[hidden] {
+  display: none;
 }
 .vt[data-on='1'] {
   color: var(--route);

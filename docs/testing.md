@@ -8,6 +8,9 @@ auf mindestens einem iPhone und einem Android-Gerät durchgehen, unter der HTTPS
 - [ ] Flugmodus: installierte App startet, Routen sind da
 - [ ] Foto mit der Kamera aufnehmen und aus der Mediathek wählen, hoch und quer
 - [ ] Griffe mit dem Finger setzen und ziehen; Tippen verschiebt nichts
+- [ ] Zwei Finger zoomen flüssig, ein Finger verschiebt die gezoomte Wand, dabei entsteht
+      kein Griff; gezoomt gesetzte Griffe liegen genau unter dem Finger
+- [ ] Foto bei 4× Zoom: noch scharf genug zum Setzen?
 - [ ] Notch/Dynamic Island und Home-Leiste verdecken keine Bedienelemente
 - [ ] Bildschirmtastatur: Routenname und Rolle lassen sich eingeben
 - [ ] PNG, CSV und JSON öffnen das Teilen-Menü; das Bild ist lesbar

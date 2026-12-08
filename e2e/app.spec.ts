@@ -136,3 +136,92 @@ test('einfahrendes Griff-Panel verschiebt die Wand nicht', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.querySelector('main')!.scrollTop)).toBe(0);
   expect((await boardBox(page)).y).toBeCloseTo(top, 0);
 });
+
+// ---- Zoomen und Verschieben (FR-EDIT-10) ----
+
+/** Zoomfaktor aus der CSS-Transformation des Bretts (1 = ungezoomt). */
+const zoomOf = (page: Page) =>
+  page.evaluate(
+    () => new DOMMatrix(getComputedStyle(document.querySelector('#board')!).transform).a,
+  );
+
+/** Finger-Ereignis auf der Wand (Playwright kennt kein Mehrfinger-Touch). */
+async function finger(page: Page, type: string, id: number, x: number, y: number): Promise<void> {
+  await page.evaluate(
+    ([type, id, x, y]) => {
+      document.querySelector('#overlay')!.dispatchEvent(
+        new PointerEvent(type as string, {
+          bubbles: true,
+          pointerId: id as number,
+          pointerType: 'touch',
+          isPrimary: id === 1,
+          clientX: x as number,
+          clientY: y as number,
+        }),
+      );
+    },
+    [type, id, x, y] as const,
+  );
+}
+
+test('gezoomt landet ein Griff genau unter dem Finger', async ({ page }) => {
+  await page.keyboard.press('+');
+  await page.keyboard.press('+');
+  expect(await zoomOf(page)).toBeCloseTo(2.25);
+  await expect(page.locator('#vtFit')).toBeVisible();
+
+  await tapBoard(page, 0.3, 0.6);
+  await expect(holds(page)).toHaveCount(1);
+  await page.locator('#shClose').click();
+
+  await page.locator('#vtFit').click();
+  expect(await zoomOf(page)).toBe(1);
+  await expect(page.locator('#vtFit')).toBeHidden();
+  // Ungezoomt muss der Griff an derselben Stelle der Wand liegen
+  const b = await boardBox(page);
+  const h = (await holds(page).locator('.halo').boundingBox())!;
+  expect((h.x + h.width / 2 - b.x) / b.width).toBeCloseTo(0.3, 1);
+  expect((h.y + h.height / 2 - b.y) / b.height).toBeCloseTo(0.6, 1);
+});
+
+test('zwei Finger zoomen, ein Finger verschiebt – ohne Griff zu setzen', async ({ page }) => {
+  const b = await boardBox(page);
+  const cx = b.x + b.width / 2;
+  const cy = b.y + b.height / 2;
+  await finger(page, 'pointerdown', 1, cx - 20, cy);
+  await finger(page, 'pointerdown', 2, cx + 20, cy);
+  await finger(page, 'pointermove', 1, cx - 50, cy);
+  await finger(page, 'pointermove', 2, cx + 50, cy);
+  await finger(page, 'pointerup', 2, cx + 50, cy);
+  await finger(page, 'pointerup', 1, cx - 50, cy);
+  expect(await zoomOf(page)).toBeCloseTo(2.5);
+
+  const before = await boardBox(page);
+  await finger(page, 'pointerdown', 1, cx, cy);
+  await finger(page, 'pointermove', 1, cx + 30, cy + 30);
+  await finger(page, 'pointermove', 1, cx + 60, cy + 60);
+  await finger(page, 'pointerup', 1, cx + 60, cy + 60);
+  const after = await boardBox(page);
+  expect(after.x).toBeGreaterThan(before.x + 30);
+  expect(after.y).toBeGreaterThan(before.y + 30);
+
+  await expect(holds(page)).toHaveCount(0);
+  // Kein Scrollbalken durch das vergrößerte Brett
+  expect(
+    await page.evaluate(() => {
+      const s = document.querySelector('#stageScroll')!;
+      return s.scrollWidth > s.clientWidth ? s.scrollLeft : 0;
+    }),
+  ).toBe(0);
+});
+
+test('Strg + Mausrad zoomt am Zeiger', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Mausrad nur am Desktop');
+  const b = await boardBox(page);
+  await page.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.2);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -120);
+  await page.keyboard.up('Control');
+  await expect.poll(() => zoomOf(page)).toBeGreaterThan(1.5);
+  await expect(holds(page)).toHaveCount(0);
+});

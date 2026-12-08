@@ -6,6 +6,7 @@
 //   Esc                       → oberstes Panel/Modus schließen
 //   Strg/Cmd+Z, +Umschalt / Y → Rückgängig / Wiederholen
 //   Strg/Cmd+S                → Speichern
+//   + / − / 0                 → Wand zoomen / ganze Wand (FR-EDIT-10)
 export interface KeyboardActions {
   undo(): void;
   redo(): void;
@@ -18,10 +19,14 @@ export interface KeyboardActions {
   deleteSelected(): boolean;
   /** Oberstes Panel/Modus schließen; false = nichts offen. */
   escape(): boolean;
+  /** 1 = hineinzoomen, -1 = herauszoomen, 0 = ganze Wand. */
+  zoom(dir: 1 | -1 | 0): void;
 }
 
 const STEP = 0.005;
 const STEP_BIG = 0.025;
+/** „=“ liegt auf US-Tastaturen auf derselben Taste wie „+“. */
+const ZOOM_KEYS: Record<string, 1 | -1 | 0> = { '+': 1, '=': 1, '-': -1, '0': 0 };
 
 function isTextInput(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
@@ -72,6 +77,12 @@ export function attachKeyboard(a: KeyboardActions): void {
     }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       if (a.deleteSelected()) e.preventDefault();
+      return;
+    }
+    const z = ZOOM_KEYS[e.key];
+    if (z !== undefined) {
+      e.preventDefault();
+      a.zoom(z);
       return;
     }
     const s = e.shiftKey ? STEP_BIG : STEP;

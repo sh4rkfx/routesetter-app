@@ -29,6 +29,22 @@ function fresh(): void {
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const key = (k: string, o: KeyboardEventInit = {}) =>
   window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, ...o }));
+/** Zeiger-Ereignis (Touch) mit eigener Kennung, damit zwei Finger möglich sind. */
+const ptr = (el: Element, type: string, id = 1, x = 10, y = 10) =>
+  el.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      pointerId: id,
+      pointerType: 'touch',
+      isPrimary: id === 1,
+      clientX: x,
+      clientY: y,
+    }),
+  );
+const tap = (el: Element, id = 1) => {
+  ptr(el, 'pointerdown', id);
+  ptr(el, 'pointerup', id);
+};
 const tick = () => new Promise((r) => setTimeout(r, 0));
 /** Wartet, bis IndexedDB-Transaktionen (fake-indexeddb: Macrotasks) durch sind. */
 async function settle(n = 20): Promise<void> {
@@ -81,16 +97,12 @@ describe('App-Boot (Verdrahtung)', () => {
 
     const target = app.store.route.holds.find((h) => h.beta === 1)!;
     const before = app.store.route.holds.filter((h) => h.beta != null).length;
-    document
-      .querySelector(`.hold-hit[data-id="${target.id}"]`)!
-      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true }));
+    tap(document.querySelector(`.hold-hit[data-id="${target.id}"]`)!);
     expect(target.beta).toBeNull();
     expect(app.store.route.holds.filter((h) => h.beta != null)).toHaveLength(before - 1);
     // Leere Fläche platziert im Beta-Modus nichts
     const count = app.store.route.holds.length;
-    document
-      .getElementById('overlay')!
-      .dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true }));
+    tap(document.getElementById('overlay')!);
     expect(app.store.route.holds).toHaveLength(count);
   });
 
@@ -282,5 +294,79 @@ describe('Robustheit & Bedienung (Update 11/2026)', () => {
     document.querySelector<HTMLButtonElement>('#toast .toast-action')!.click();
     await settle();
     expect(document.querySelectorAll('.ritem')).toHaveLength(1);
+  });
+});
+
+describe('Zoomen und Verschieben (FR-EDIT-10)', () => {
+  beforeEach(fresh);
+
+  it('Griff erscheint erst beim Loslassen, nicht beim Aufsetzen', () => {
+    const app = boot();
+    const svg = $('overlay');
+    ptr(svg, 'pointerdown');
+    expect(app.store.route.holds).toHaveLength(0);
+    ptr(svg, 'pointerup');
+    expect(app.store.route.holds).toHaveLength(1);
+    expect($('sheet').dataset.open).toBe('1');
+  });
+
+  it('abgebrochene Geste setzt keinen Griff', () => {
+    const app = boot();
+    const svg = $('overlay');
+    ptr(svg, 'pointerdown');
+    ptr(svg, 'pointercancel');
+    expect(app.store.route.holds).toHaveLength(0);
+  });
+
+  it('zweiter Finger macht aus dem Tipp eine Zoom-Geste', () => {
+    const app = boot();
+    const svg = $('overlay');
+    ptr(svg, 'pointerdown', 1, 100, 100);
+    ptr(svg, 'pointerdown', 2, 120, 100);
+    ptr(svg, 'pointermove', 2, 160, 100);
+    ptr(svg, 'pointerup', 2, 160, 100);
+    ptr(svg, 'pointerup', 1, 100, 100);
+    expect(app.store.route.holds).toHaveLength(0);
+    expect($('board').style.transform).toContain('scale(3)');
+    expect($('vtFit').hidden).toBe(false);
+    // „Ganze Wand“ setzt zurück
+    $('vtFit').click();
+    expect($('board').style.transform).toBe('');
+    expect($('vtFit').hidden).toBe(true);
+  });
+
+  it('zweiter Finger beim Griffziehen bricht das Ziehen ab', () => {
+    const app = boot();
+    ($('btnGen') as HTMLButtonElement).click();
+    const h = app.store.route.holds[0]!;
+    const start = { nx: h.nx, ny: h.ny };
+    const hit = document.querySelector(`.hold-hit[data-id="${h.id}"]`)!;
+    ptr(hit, 'pointerdown', 1, 100, 100);
+    ptr(hit, 'pointermove', 1, 140, 140);
+    ptr(hit, 'pointerdown', 2, 200, 200);
+    ptr(hit, 'pointerup', 2);
+    ptr(hit, 'pointerup', 1);
+    expect({ nx: h.nx, ny: h.ny }).toEqual(start);
+    // Kein Undo-Schritt fürs abgebrochene Ziehen: ein Rückgängig nimmt den Seed zurück
+    ($('vtUndo') as HTMLButtonElement).click();
+    expect(app.store.route.holds).toHaveLength(0);
+  });
+
+  it('Tasten + − 0 zoomen und setzen zurück', () => {
+    boot();
+    key('+');
+    expect($('board').style.transform).toContain('scale(1.5)');
+    key('-');
+    expect($('board').style.transform).toBe('');
+    key('+');
+    key('0');
+    expect($('board').style.transform).toBe('');
+  });
+
+  it('neue Route setzt die Ansicht zurück', () => {
+    const app = boot();
+    key('+');
+    app.loadRoute(feingewicht());
+    expect($('board').style.transform).toBe('');
   });
 });

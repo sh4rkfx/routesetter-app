@@ -13,7 +13,8 @@ stellt keine Anfragen an fremde Server (NFR-01).
 ## Was die App kann
 
 - **Wand:** Foto aufnehmen oder wählen (automatisch auf ≤ 1400 px komprimiert) oder ohne
-  Foto auf dem T-Nut-Raster setzen
+  Foto auf dem T-Nut-Raster setzen; zoomen (bis 4×) und verschieben mit zwei Fingern,
+  Trackpad oder Tastatur
 - **Griffe:** tippen, ziehen, Form, Größe, Rolle und Sidepull-Zugrichtung ändern;
   Schnellwerkzeuge in der Leiste, 7 Griff- und 3 Tritt-Formen im Griff-Panel; 8 Grad-Farben,
   Wandwinkel und Stil
@@ -126,6 +127,8 @@ Am Handy die Seite öffnen und **„Zum Home-Bildschirm“** (iPhone, Safari) bz
 | Esc | Panel, Kalibrierung, Beta-Modus oder Bibliothek schließen |
 | Strg/Cmd + Z, + Umschalt / Strg+Y | Rückgängig / Wiederholen |
 | Strg/Cmd + S | Speichern |
+| + / − / 0 | Wand zoomen / ganze Wand zeigen |
+| Strg/Cmd + Mausrad, Trackpad spreizen | am Zeiger zoomen; Mausrad allein verschiebt die gezoomte Wand |
 
 ## Projektstruktur (SPEC §14.2)
 
@@ -155,5 +158,5 @@ docs/         Deploy, iOS, Gerätetest
   `assetlinks.json`
 - **M6b — App Store:** Capacitor-Hülle vorbereitet, Signieren und Upload offen
   ([docs/ios.md](docs/ios.md))
-- Ideen: Zoomen/Verschieben auf der Wand, mehrere Routen pro Wandfoto, reproduzierbarer
+- Ideen: mehrere Routen pro Wandfoto, reproduzierbarer
   Generator, Suche und Filter in der Bibliothek
